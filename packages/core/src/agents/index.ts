@@ -12,11 +12,24 @@ export type {
   Route,
   StreamStatus,
 } from './orchestrator/index.js';
-export { generateCcseQuiz, evaluateCcseAnswers } from './ccse/agent.js';
+export {
+  generateCcseQuiz,
+  evaluateCcseAnswers,
+  getActiveCcseAttempt,
+  startCcseAttempt,
+  answerCcseQuestion,
+  abandonCcseAttempt,
+} from './ccse/agent.js';
 export type {
   CCSEQuizResult,
   CCSEQuizQuestion,
   CCSEAnswer,
   CCSEEvalResult,
   CCSEEvalOutcome,
+  ActiveCcseAttempt,
+  CcseQuestionView,
+  StartCcseResult,
+  AnswerCcseResult,
+  AnswerCcseOutcome,
+  AbandonCcseOutcome,
 } from './ccse/agent.js';

@@ -1,4 +1,3 @@
-
 # SPEC 03 — Simulacro CCSE dentro del chat
 
 > **Estado:** Aprobado
@@ -189,6 +188,8 @@ Rama: `spec-03-ccse-en-el-chat`. Cada paso es un commit que deja typecheck y tes
 1. **Cadena de snapshots de drizzle reparada (paso 1).** `db:generate` no funcionaba: drizzle-kit 0.28 no resuelve los imports `.js` del esquema ESM, por eso las migraciones 0004 a 0006 se escribieron a mano. Además, el snapshot 0004 tenía índices con un formato inválido y los snapshots 0005 y 0006 estaban vacíos, así que cualquier `generate` habría intentado recrear todas las tablas. Se corrige así: el script `db:generate` ejecuta drizzle-kit con el loader de `tsx` (añadido como devDependency de `@lexia/db`), el snapshot 0006 se regenera a partir del esquema actual (verificado columna por columna contra la base: 157 columnas, sin diferencias, y `generate` sin cambios responde "No schema changes") y los índices del 0004 pasan al formato correcto. Solo con eso la migración 0007 sale con una única sentencia `ALTER TABLE`.
 2. **`ccse/tools.ts` se elimina en el paso 1, no en el 4.** El cambio de firma de `evaluateCcseAnswers` (ahora recibe el `userId`) rompía `createEvaluateCcseAnswerTool`, que no tenía usos.
 3. **`evaluateCcseAnswers` comprueba la propiedad del intento y lanza un error si no hay base.** Antes, la ruta comprobaba la propiedad y la función devolvía un puntaje 0 en silencio ante cualquier error. Ahora devuelve `{ ok: false, error }` (`NOT_FOUND`, `ALREADY_COMPLETED` o `INVALID_ANSWERS`), y un fallo de base llega al error handler global como 500.
+4. **`answerCcseQuestion` recibe el `questionId` y devuelve errores tipados (paso 2).** Además de la opción, recibe la pregunta a la que responde. Si no coincide con la pendiente actual devuelve `NOT_CURRENT_QUESTION`: así una respuesta pensada para una pregunta anterior no se registra en la siguiente. Los errores van envueltos en `{ ok: false, error }` (`NO_ACTIVE_ATTEMPT`, `NOT_CURRENT_QUESTION` e `INVALID_OPTION`), igual que en `startCcseAttempt`. El `UPDATE` exige `selected_option IS NULL`, de modo que dos mensajes simultáneos no registran dos veces la misma pregunta.
+5. **`getActiveCcseAttempt` no escribe en el audit log.** `lexiaCore` la llamará en cada mensaje del chat para el flag del triage, y registrar cada lectura llenaría el log. Sí se registran `generate_quiz`, `answer_question`, `abandon_quiz` y `evaluate_quiz`, todas con el scope `write:ccse_attempts`.
 
 ---
 
