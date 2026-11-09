@@ -1,4 +1,4 @@
-export type Route = 'normativa' | 'eligibility' | 'out_of_scope';
+export type Route = 'normativa' | 'eligibility' | 'ccse' | 'out_of_scope';
 
 export interface CaseData {
   countryOrigin?: string;
