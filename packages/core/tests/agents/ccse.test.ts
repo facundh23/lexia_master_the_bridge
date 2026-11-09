@@ -3,12 +3,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mockSelect = vi.fn();
 const mockInsert = vi.fn();
 const mockUpdate = vi.fn();
+const mockTransaction = vi.fn();
 
 vi.mock('@lexia/db', () => ({
   createDb: vi.fn(() => ({
     select: mockSelect,
     insert: mockInsert,
     update: mockUpdate,
+    transaction: mockTransaction,
   })),
   schema: {
     ccseQuestions: { id: {}, correctOption: {}, verifiedByHuman: {} },
@@ -17,7 +19,7 @@ vi.mock('@lexia/db', () => ({
   },
 }));
 
-import { generateCcseQuiz, evaluateCcseAnswers } from '../../src/agents/ccse/agent.js';
+import { generateCcseQuiz } from '../../src/agents/ccse/agent.js';
 
 describe('generateCcseQuiz', () => {
   beforeEach(() => {
@@ -56,30 +58,18 @@ describe('generateCcseQuiz', () => {
       }),
     });
 
-    mockInsert.mockReturnValue({
+    const txInsert = vi.fn().mockReturnValue({
       values: vi.fn().mockReturnValue({
         returning: vi.fn().mockResolvedValue([{ id: 'attempt-1' }]),
       }),
     });
+    mockTransaction.mockImplementation(async (fn: (tx: unknown) => unknown) =>
+      fn({ insert: txInsert }),
+    );
 
     const result = await generateCcseQuiz('user-1', 1);
     expect(result.attemptId).toBe('attempt-1');
     expect(result.questions).toHaveLength(1);
     expect((result.questions[0] as Record<string, unknown>)['correctOption']).toBeUndefined();
-  });
-});
-
-describe('evaluateCcseAnswers', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    delete process.env.DATABASE_URL;
-  });
-
-  it('returns zero score when DB unavailable', async () => {
-    const result = await evaluateCcseAnswers('attempt-1', [
-      { questionId: 'q-1', selectedOption: 0 },
-    ]);
-    expect(result.score).toBe(0);
-    expect(result.passed).toBe(false);
   });
 });

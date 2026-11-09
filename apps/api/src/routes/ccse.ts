@@ -33,16 +33,22 @@ export const ccseRoute: FastifyPluginAsync = async (app) => {
         return reply.status(400).send({ error: 'BAD_REQUEST', message: 'answers es requerido' });
       }
 
-      const [attempt] = await db
-        .select({ userId: schema.ccseAttempts.userId })
-        .from(schema.ccseAttempts)
-        .where(eq(schema.ccseAttempts.id, attemptId));
+      const outcome = await evaluateCcseAnswers(request.userId, attemptId, answers);
+      if (outcome.ok) return outcome.result;
 
-      if (!attempt || attempt.userId !== request.userId) {
-        return reply.status(404).send({ error: 'NOT_FOUND' });
+      switch (outcome.error) {
+        case 'NOT_FOUND':
+          return reply.status(404).send({ error: 'NOT_FOUND' });
+        case 'ALREADY_COMPLETED':
+          return reply
+            .status(409)
+            .send({ error: 'ALREADY_COMPLETED', message: 'El simulacro ya fue corregido' });
+        case 'INVALID_ANSWERS':
+          return reply.status(400).send({
+            error: 'BAD_REQUEST',
+            message: 'Las respuestas deben ser preguntas del simulacro, sin repetir',
+          });
       }
-
-      return evaluateCcseAnswers(attemptId, answers);
     },
   );
 
