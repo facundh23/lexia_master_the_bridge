@@ -22,6 +22,10 @@ Full design: `docs/superpowers/specs/2026-05-01-lexia-design.md`. ADRs: `docs/ad
   - `normativa` and `eligibility` answers pass through `agents/validator`, with one retry; if that fails, the response is `VALIDATOR_REJECTION_RESPONSE`. Fail-secure: never show unvalidated text.
   - ⚠️ The validator picks its prompt with an exhaustive `switch` on `Route` and throws on an unknown route, so any new route must be handled there.
 - **CCSE** (`agents/ccse`): two entry points. The `/quiz` page uses `/api/ccse/*`; the chat uses `chatAgent.ts` (`ccse` route, no validator). In the chat, `responseGuard.ts` replaces any correction, question, progress or result that was not copied from a tool output or the DB state.
+- **Eligibility y revisión humana** (SPEC 04): `computeEligibility` (`agents/eligibility/tool.ts`) es determinista y devuelve `followUpQuestion` y `reviewReason` con texto fijo.
+  - El agente expone el resultado y el orquestador solo lo propaga si se muestra esa respuesta.
+  - Con `reviewReason`, `lexiaCore` llama a `upsertEligibilityReview` (una solicitud `pending` por conversación) y añade el aviso de `reviewNotice.ts` después del output pipeline. Solo dice "registrada" si se guardó.
+  - Los admins las gestionan en `/api/admin/review-requests`.
 - **NHI**: `logAgentAction` rejects scopes not declared in `nhi/agentIdentities.ts`.
 - **SSE**: `apps/api/src/routes/messages.ts`, consumed by `apps/web/app/(app)/chat/page.tsx`. `replace` exists because crisis handling and the output pipeline change the text after the orchestrator.
 - **Security and compliance**:

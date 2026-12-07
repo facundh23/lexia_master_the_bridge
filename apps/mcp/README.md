@@ -83,6 +83,24 @@ Busca en el corpus legal de Lexia (BOE, Código Civil, instrucciones DGRN) y dev
 
 ### `compute_eligibility`
 
+Calcula si un cliente cumple el plazo de residencia. Resultado determinista (sin LLM) basado en el Art. 22 del Código Civil. Devuelve uno de tres estados: **cumple** (con la fecha desde la que cumple), **no cumple todavía** (con la fecha en que cumplirá) o **sin determinar** (sin fecha, fecha inválida o residencia irregular). Además incluye la base legal, las notas y, si los hay, una pregunta de seguimiento y un motivo de revisión.
+
+**Parámetros:**
+| Parámetro | Tipo | Requerido | Descripción |
+|-----------|------|-----------|-------------|
+| `countryOrigin` | string | No | País de origen (e.g. `"argentina"`, `"colombia"`) |
+| `arrivalDate` | string | No | Fecha de inicio de la residencia legal (primera autorización) en ISO 8601 (e.g. `"2020-03-15"`). No es la fecha de llegada |
+| `residenceStatus` | string | No | `"legal"`, `"irregular"` o `"refugee"`. La condición de apátrida no reduce el plazo |
+| `specialCircumstance` | enum | No | `born_in_spain` (22.2.a), `option_not_exercised` (22.2.b), `spanish_guardianship` (22.2.c), `married_to_spaniard` (22.2.d), `widow_of_spaniard` (22.2.e), `spanish_ancestry` (22.2.f), `sephardic_origin` (22.1, 2 años) o `none` |
+
+**Ejemplo:**
+
+> "Usa search_corpus_with_citations para saber cuántos años de residencia necesita un cliente colombiano para solicitar la nacionalidad"
+
+---
+
+### `compute_eligibility`
+
 Calcula si un cliente cumple el requisito de años de residencia. Resultado determinista (sin LLM) basado en el Art. 22 del Código Civil.
 
 **Parámetros:**

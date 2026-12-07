@@ -90,9 +90,19 @@ export async function runOrchestrator(
           console.log('[orchestrator:eligibility] retry also failed:', validation2.reason);
           return { response: VALIDATOR_REJECTION_RESPONSE, citations: [], route: 'eligibility' };
         }
-        return { response: retry.response, citations: retry.citations, route: 'eligibility' };
+        return {
+          response: retry.response,
+          citations: retry.citations,
+          route: 'eligibility',
+          ...(retry.eligibility && { eligibility: retry.eligibility }),
+        };
       }
-      return { response: result.response, citations: result.citations, route: 'eligibility' };
+      return {
+        response: result.response,
+        citations: result.citations,
+        route: 'eligibility',
+        ...(result.eligibility && { eligibility: result.eligibility }),
+      };
     }
 
     case 'ccse': {

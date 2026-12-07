@@ -21,7 +21,7 @@ export const AGENT_IDENTITIES = {
   eligibility: {
     id: 'agent:eligibility:v1',
     name: 'eligibility',
-    scopes: ['read:user_case'],
+    scopes: ['read:user_case', 'write:human_review'],
     version: 'v1',
   },
   guardrail: {

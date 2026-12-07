@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 
 vi.mock('@langchain/langgraph/prebuilt', () => ({
   createReactAgent: vi.fn().mockReturnValue({
@@ -18,7 +18,9 @@ vi.mock('@langchain/anthropic', () => ({
 }));
 
 import { createReactAgent } from '@langchain/langgraph/prebuilt';
-import { computeEligibility } from '../../src/agents/eligibility/tool.js';
+import { computeEligibility, ABSENCES_NOTE } from '../../src/agents/eligibility/tool.js';
+import { ELIGIBILITY_SYSTEM_PROMPT } from '../../src/agents/eligibility/prompt.js';
+import { detectLegalAdvice } from '../../src/guardrails/output/legalAdviceDetector.js';
 import { runEligibilityAgent } from '../../src/agents/eligibility/agent.js';
 
 describe('computeEligibility', () => {
@@ -120,5 +122,189 @@ describe('runEligibilityAgent', () => {
       conversationHistory: [],
     });
     expect(lastHumanMessageContent()).toBe('¿Ya puedo pedir la nacionalidad?');
+  });
+});
+
+describe('runEligibilityAgent — tool compute_eligibility', () => {
+  async function getTool() {
+    await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    return vi.mocked(createReactAgent).mock.calls.at(-1)![0].tools[0] as any;
+  }
+
+  it('acepta specialCircumstance y lo pasa al cálculo', async () => {
+    const t = await getTool();
+    const output = JSON.parse(
+      await t.invoke({
+        countryOrigin: 'marruecos',
+        arrivalDate: '2020-01-01',
+        specialCircumstance: 'married_to_spaniard',
+      }),
+    );
+    expect(output.yearsRequired).toBe(1);
+    expect(output.legalBasis).toContain('Art. 22.2.d');
+  });
+
+  it('rechaza un specialCircumstance desconocido', async () => {
+    const t = await getTool();
+    await expect(t.invoke({ specialCircumstance: 'casado' })).rejects.toThrow();
+  });
+
+  it('la descripción de specialCircumstance exige que lo diga el usuario', async () => {
+    const t = await getTool();
+    const description = t.schema.shape.specialCircumstance.description as string;
+    expect(description).toMatch(/explícitamente/);
+    expect(description).toContain('none');
+  });
+
+  it('arrivalDate pide la fecha de inicio de la residencia legal, no la de llegada', async () => {
+    const t = await getTool();
+    const description = t.schema.shape.arrivalDate.description as string;
+    expect(description).toMatch(/inicio de la residencia legal/);
+    expect(description).toMatch(/No es la fecha de llegada/);
+  });
+
+  it('el contexto del expediente aclara que la fecha guardada es la de llegada', async () => {
+    await runEligibilityAgent({
+      content: '¿Ya puedo?',
+      caseData: { countryOrigin: 'Marruecos', arrivalDate: '2020-01-01' },
+      conversationHistory: [],
+    });
+    const agent = vi.mocked(createReactAgent).mock.results.at(-1)!.value;
+    const { messages } = agent.invoke.mock.calls.at(-1)![0];
+    const system = JSON.stringify(messages[0].content);
+    expect(system).toContain('no necesariamente el inicio de la residencia legal');
+  });
+});
+
+describe('ELIGIBILITY_SYSTEM_PROMPT', () => {
+  it('no fija el Art. 22.1 como única cita: usa la base legal de la tool', () => {
+    expect(ELIGIBILITY_SYSTEM_PROMPT).not.toMatch(/cita el artículo legal aplicable \(Art\. 22\.1/);
+    expect(ELIGIBILITY_SYSTEM_PROMPT).toContain('legalBasis');
+  });
+
+  it('pide la fecha de inicio de la residencia legal, no datos de llegada', () => {
+    expect(ELIGIBILITY_SYSTEM_PROMPT).not.toMatch(/datos de llegada/);
+    expect(ELIGIBILITY_SYSTEM_PROMPT).toMatch(/fecha de inicio de la residencia legal/);
+  });
+
+  it('la tabla de 1 año incluye la opción no ejercitada y la tutela', () => {
+    const row = ELIGIBILITY_SYSTEM_PROMPT.split('\n').find((l) => l.startsWith('| **1 año**'))!;
+    expect(row).toMatch(/facultad de optar/);
+    expect(row).toMatch(/tutela/);
+  });
+
+  it('el plazo no depende solo del país', () => {
+    expect(ELIGIBILITY_SYSTEM_PROMPT).not.toMatch(
+      /determina el plazo aplicable \(2, 5 o 10 años\)/,
+    );
+  });
+
+  it('la regla de ausencias coincide con la nota de la tool y no fija meses', () => {
+    expect(ELIGIBILITY_SYSTEM_PROMPT).toContain(ABSENCES_NOTE);
+    expect(ELIGIBILITY_SYSTEM_PROMPT).not.toMatch(/superior a 1 año/);
+  });
+
+  it('indica qué hacer con followUpQuestion, reviewReason y eligibleFrom', () => {
+    expect(ELIGIBILITY_SYSTEM_PROMPT).toContain('followUpQuestion');
+    expect(ELIGIBILITY_SYSTEM_PROMPT).toContain('reviewReason');
+    expect(ELIGIBILITY_SYSTEM_PROMPT).toContain('eligibleFrom');
+  });
+
+  it('los apátridas no aparecen con plazo reducido', () => {
+    expect(ELIGIBILITY_SYSTEM_PROMPT).toMatch(/apátrida/i);
+    expect(ELIGIBILITY_SYSTEM_PROMPT).not.toMatch(/apátridas?[^.\n]*5 años/i);
+  });
+});
+
+describe('runEligibilityAgent — resultado estructurado', () => {
+  const MARRIED = computeEligibility({
+    countryOrigin: 'marruecos',
+    arrivalDate: '2020-01-01',
+    specialCircumstance: 'married_to_spaniard',
+  });
+  const GENERAL = computeEligibility({ countryOrigin: 'marruecos', arrivalDate: '2020-01-01' });
+
+  function toolCall(id: string) {
+    return { content: '', tool_calls: [{ id, name: 'compute_eligibility', args: {} }] };
+  }
+  function toolMessage(id: string, output: unknown) {
+    return {
+      content: typeof output === 'string' ? output : JSON.stringify(output),
+      name: 'compute_eligibility',
+      tool_call_id: id,
+    };
+  }
+
+  /** El siguiente invoke del agente devuelve los mensajes de entrada más `extra`. */
+  function nextAgentRun(extra: unknown[]) {
+    const agent = (createReactAgent as any)();
+    agent.invoke.mockImplementationOnce(async ({ messages }: { messages: unknown[] }) => ({
+      messages: [...messages, ...extra, { content: 'Respuesta final (Art. 22.2.d CC).' }],
+    }));
+  }
+
+  it('expone el resultado de compute_eligibility y cita su base legal', async () => {
+    nextAgentRun([toolCall('t1'), toolMessage('t1', MARRIED)]);
+    const result = await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    expect(result.eligibility).toEqual(MARRIED);
+    expect(result.citations).toEqual(['Art. 22.2.d CC']);
+  });
+
+  it('con dos llamadas, se queda con la última', async () => {
+    nextAgentRun([
+      toolCall('t1'),
+      toolMessage('t1', GENERAL),
+      toolCall('t2'),
+      toolMessage('t2', MARRIED),
+    ]);
+    const result = await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    expect(result.eligibility?.specialCase).toBe('one_year');
+  });
+
+  it('ignora los mensajes de tool anteriores a la entrada de este turno', async () => {
+    const agent = (createReactAgent as any)();
+    agent.invoke.mockImplementationOnce(async ({ messages }: { messages: unknown[] }) => ({
+      messages: [toolMessage('old', MARRIED), ...messages.slice(1), { content: 'Respuesta.' }],
+    }));
+    const result = await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    expect(result.eligibility).toBeUndefined();
+  });
+
+  it('ignora una salida de tool que no es JSON', async () => {
+    nextAgentRun([toolCall('t1'), toolMessage('t1', 'Error: fecha inválida')]);
+    const result = await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    expect(result.eligibility).toBeUndefined();
+    expect(result.citations).toEqual(['Art. 22.1 del Código Civil']);
+  });
+
+  it('sin llamada a la tool, eligibility es undefined', async () => {
+    const result = await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    expect(result.eligibility).toBeUndefined();
+  });
+});
+
+describe('runEligibilityAgent — fecha de hoy', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('el contexto incluye la fecha de hoy en Madrid, para calcular "hace N años"', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-07T23:30:00Z')); // ya es 8 de diciembre en Madrid
+    await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    const agent = vi.mocked(createReactAgent).mock.results.at(-1)!.value;
+    const { messages } = agent.invoke.mock.calls.at(-1)![0];
+    expect(JSON.stringify(messages[0].content)).toContain('Fecha de hoy: 2026-12-08');
+  });
+});
+
+describe('ELIGIBILITY_SYSTEM_PROMPT — fórmulas bloqueadas', () => {
+  it('pide evitar las fórmulas que el detector de asesoramiento legal reemplaza', () => {
+    for (const phrase of ['podrías solicitar', 'te recomiendo que', 'en tu caso debes']) {
+      expect(ELIGIBILITY_SYSTEM_PROMPT).toContain(phrase);
+    }
+  });
+
+  it('las alternativas que propone no activan el detector', () => {
+    expect(detectLegalAdvice('Ya cumples el plazo para solicitar la nacionalidad.')).toBe(false);
+    expect(detectLegalAdvice('Puedes presentar la solicitud desde el 07/01/2027.')).toBe(false);
   });
 });

@@ -10,6 +10,9 @@ import type { CaseData, Route, StreamStatus } from './agents/orchestrator/state.
 import { createDb } from '@lexia/db';
 import { checkBudget, recordUsage } from './budget/tokenBudget.js';
 import { getActiveCcseAttempt } from './agents/ccse/agent.js';
+import { upsertEligibilityReview } from './tools/requestHumanReview.js';
+import { DERIVED_NOTICE, RECOMMENDATION_NOTICE } from './agents/eligibility/reviewNotice.js';
+import type { OrchestratorOutput } from './agents/orchestrator/state.js';
 
 let _coreDb: ReturnType<typeof createDb> | null = null;
 function getCoreDb() {
@@ -32,6 +35,33 @@ const CANNED_RESPONSES: Record<BlockReason, string> = {
  * Dato de la base para el triage: ¿el usuario tiene un simulacro CCSE con preguntas pendientes?
  * Si la consulta falla se asume que no: el flag solo orienta el enrutado y no debe tumbar el chat.
  */
+/**
+ * Revisión humana de eligibility (SPEC 04): si el cálculo mostrado trae `reviewReason`, se registra
+ * la solicitud y se añade el aviso. Va después del output pipeline y antes de emitir.
+ * Solo dice "registrada" si la solicitud se guardó de verdad.
+ */
+async function withEligibilityReview(
+  output: { text: string; hadLegalAdvice?: boolean },
+  orchestratorResult: OrchestratorOutput,
+  input: LexiaCoreInput,
+): Promise<string> {
+  const response = output.text;
+  const reason = orchestratorResult.eligibility?.reviewReason;
+  // Si el detector de asesoramiento legal reemplazó la respuesta, el usuario no vio el cálculo.
+  if (!reason || output.hadLegalAdvice) return response;
+
+  const requestId = input.conversationId
+    ? await upsertEligibilityReview({
+        userId: input.userId,
+        conversationId: input.conversationId,
+        reason,
+      })
+    : null;
+
+  const notice = requestId ? DERIVED_NOTICE : RECOMMENDATION_NOTICE;
+  return `${response}\n\n${notice}`;
+}
+
 async function hasActiveCcseAttempt(userId: string): Promise<boolean> {
   try {
     const active = await getActiveCcseAttempt(userId);
@@ -48,6 +78,8 @@ export interface LexiaCoreInput {
   userId: string;
   vertical: string;
   caseData?: CaseData;
+  /** Conversación del mensaje. Sin ella no se crean solicitudes de revisión (no habría qué revisar). */
+  conversationId?: string;
 }
 
 export interface LexiaCoreResult {
@@ -125,7 +157,7 @@ export async function runLexiaCoreStream(
   const outputResult = runOutputPipeline(orchestratorResult.response);
 
   const finalResult: LexiaCoreResult = {
-    response: outputResult.text,
+    response: await withEligibilityReview(outputResult, orchestratorResult, input),
     blocked: false,
     citations:
       outputResult.citations.length > 0 ? outputResult.citations : orchestratorResult.citations,
@@ -221,7 +253,7 @@ export async function runLexiaCore(input: LexiaCoreInput): Promise<LexiaCoreResu
   const outputResult = runOutputPipeline(orchestratorResult.response);
 
   const finalResult: LexiaCoreResult = {
-    response: outputResult.text,
+    response: await withEligibilityReview(outputResult, orchestratorResult, input),
     blocked: false,
     citations:
       outputResult.citations.length > 0 ? outputResult.citations : orchestratorResult.citations,

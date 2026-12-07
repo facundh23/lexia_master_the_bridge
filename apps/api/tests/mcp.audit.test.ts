@@ -15,6 +15,19 @@ vi.mock('../src/middleware/requireProfessional.js', () => ({
 }));
 vi.mock('@lexia/core', () => ({
   runNormativaAgent: vi.fn().mockResolvedValue({ response: 'ok', citations: [] }),
+  formatEligibilitySummary: vi
+    .fn()
+    .mockReturnValue('CUMPLE EL PLAZO desde el 01/01/2022 (requisito: 2 años).'),
+  SPECIAL_CIRCUMSTANCES: [
+    'born_in_spain',
+    'option_not_exercised',
+    'spanish_guardianship',
+    'married_to_spaniard',
+    'widow_of_spaniard',
+    'spanish_ancestry',
+    'sephardic_origin',
+    'none',
+  ],
   computeEligibility: vi.fn().mockReturnValue({
     yearsRequired: 2,
     isEligible: true,

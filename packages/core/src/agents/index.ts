@@ -2,8 +2,13 @@ export { runNormativaAgent } from './normativa/agent.js';
 export type { AgentRunInput, AgentRunResult } from './normativa/agent.js';
 export { runEligibilityAgent } from './eligibility/agent.js';
 export type { EligibilityAgentInput, EligibilityAgentResult } from './eligibility/agent.js';
-export { computeEligibility } from './eligibility/tool.js';
-export type { EligibilityInput, EligibilityResult } from './eligibility/tool.js';
+export { computeEligibility, SPECIAL_CIRCUMSTANCES } from './eligibility/tool.js';
+export { formatEligibilitySummary } from './eligibility/summary.js';
+export type {
+  EligibilityInput,
+  EligibilityResult,
+  SpecialCircumstance,
+} from './eligibility/tool.js';
 export { runOrchestrator } from './orchestrator/index.js';
 export type {
   OrchestratorInput,

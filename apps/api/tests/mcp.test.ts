@@ -15,6 +15,19 @@ vi.mock('@lexia/core', () => ({
     response: 'Art. 22 CC: 2 años para iberoamericanos.',
     citations: ['Art. 22 CC'],
   }),
+  formatEligibilitySummary: vi
+    .fn()
+    .mockReturnValue('CUMPLE EL PLAZO desde el 01/01/2022 (requisito: 2 años).'),
+  SPECIAL_CIRCUMSTANCES: [
+    'born_in_spain',
+    'option_not_exercised',
+    'spanish_guardianship',
+    'married_to_spaniard',
+    'widow_of_spaniard',
+    'spanish_ancestry',
+    'sephardic_origin',
+    'none',
+  ],
   computeEligibility: vi.fn().mockReturnValue({
     yearsRequired: 2,
     yearsElapsed: 3,
@@ -41,6 +54,7 @@ vi.mock('../src/auth.js', () => ({ auth: { handler: vi.fn(), api: { getSession: 
 vi.mock('../src/mailer.js', () => ({ mailer: { sendMail: vi.fn() } }));
 
 import { buildServer } from '../src/server.js';
+import { computeEligibility } from '@lexia/core';
 
 describe('MCP routes', () => {
   it('POST /api/mcp/search devuelve response + citations + surface=mcp', async () => {
@@ -78,6 +92,38 @@ describe('MCP routes', () => {
     const body = JSON.parse(res.body);
     expect(body.isEligible).toBe(true);
     expect(body.surface).toBe('mcp');
+  });
+
+  it('POST /api/mcp/eligibility devuelve el resumen en texto', async () => {
+    const app = await buildServer();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/mcp/eligibility',
+      payload: { countryOrigin: 'argentina', arrivalDate: '2020-01-01' },
+    });
+    expect(JSON.parse(res.body).summary).toMatch(/^CUMPLE EL PLAZO/);
+  });
+
+  it('POST /api/mcp/eligibility pasa specialCircumstance al cálculo', async () => {
+    const app = await buildServer();
+    await app.inject({
+      method: 'POST',
+      url: '/api/mcp/eligibility',
+      payload: { countryOrigin: 'marruecos', specialCircumstance: 'married_to_spaniard' },
+    });
+    expect(vi.mocked(computeEligibility)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ specialCircumstance: 'married_to_spaniard' }),
+    );
+  });
+
+  it('POST /api/mcp/eligibility rechaza un specialCircumstance desconocido con 400', async () => {
+    const app = await buildServer();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/mcp/eligibility',
+      payload: { countryOrigin: 'marruecos', specialCircumstance: 'casado' },
+    });
+    expect(res.statusCode).toBe(400);
   });
 
   it('GET /api/mcp/procedure/nacionalidad_residencia/requirements devuelve checklist', async () => {
