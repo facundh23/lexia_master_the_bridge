@@ -1,9 +1,15 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { createDb, schema } from '@lexia/db';
-import { runNormativaAgent, computeEligibility, nacionalidadResidencia } from '@lexia/core';
+import {
+  runNormativaAgent,
+  computeEligibility,
+  formatEligibilitySummary,
+  nacionalidadResidencia,
+  SPECIAL_CIRCUMSTANCES,
+} from '@lexia/core';
 import { requirePat } from '../middleware/requirePat.js';
 import { requireProfessional } from '../middleware/requireProfessional.js';
-import type { VerticalDefinition } from '@lexia/core';
+import type { SpecialCircumstance, VerticalDefinition } from '@lexia/core';
 
 const db = createDb(process.env.DATABASE_URL ?? '');
 
@@ -65,25 +71,39 @@ export const mcpRoute: FastifyPluginAsync = async (app) => {
   });
 
   // Tool: compute_eligibility
-  app.post('/api/mcp/eligibility', auth, async (request) => {
+  app.post('/api/mcp/eligibility', auth, async (request, reply) => {
     const body = request.body as {
       countryOrigin?: string;
       arrivalDate?: string;
       residenceStatus?: string;
+      specialCircumstance?: string;
     } | null;
+
+    const specialCircumstance = body?.specialCircumstance;
+    if (
+      specialCircumstance !== undefined &&
+      !(SPECIAL_CIRCUMSTANCES as readonly string[]).includes(specialCircumstance)
+    ) {
+      return reply.status(400).send({
+        error: 'BAD_REQUEST',
+        message: `specialCircumstance debe ser uno de: ${SPECIAL_CIRCUMSTANCES.join(', ')}`,
+      });
+    }
 
     const result = computeEligibility({
       countryOrigin: body?.countryOrigin,
       arrivalDate: body?.arrivalDate,
       residenceStatus: body?.residenceStatus,
+      specialCircumstance: specialCircumstance as SpecialCircumstance | undefined,
     });
 
     await logMcpAction(request.userId, 'mcp_eligibility', {
       specialCase: result.specialCase,
       isEligible: result.isEligible,
+      hasReviewReason: Boolean(result.reviewReason),
     });
 
-    return { ...result, surface: 'mcp' };
+    return { ...result, summary: formatEligibilitySummary(result), surface: 'mcp' };
   });
 
   // Tool: get_procedure_requirements

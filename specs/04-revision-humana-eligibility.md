@@ -153,6 +153,7 @@ El triage ya recibe los dos últimos mensajes como contexto, así que no hace fa
 - Muestran `followUpQuestion` y `reviewReason` después de las notas.
 - La descripción de `residenceStatus` pasa a "legal, irregular o refugee" (sin `stateless`) y la de `arrivalDate` pide la fecha de inicio de la residencia legal.
 - El MCP no crea solicitudes de revisión: lo usa un profesional, que ya es el revisor.
+- El resumen en texto lo arma `formatEligibilitySummary` (core) y la API lo devuelve en `summary`; la tool MCP solo lo muestra (cambio durante la implementación). `apps/mcp` no tiene tests, y añadirle vitest reescribía la resolución de dependencias de Better Auth en el lockfile, así que la lógica vive donde ya hay tests.
 
 ---
 
