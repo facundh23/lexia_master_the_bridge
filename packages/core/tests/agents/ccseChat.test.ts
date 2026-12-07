@@ -29,7 +29,11 @@ import {
   answerCcseQuestion,
   abandonCcseAttempt,
 } from '../../src/agents/ccse/agent.js';
-import { createCcseTools, runCcseAgent } from '../../src/agents/ccse/chatAgent.js';
+import {
+  createCcseTools,
+  parseOptionLetter,
+  runCcseAgent,
+} from '../../src/agents/ccse/chatAgent.js';
 
 const QUESTION = {
   questionId: 'q-3',
@@ -194,7 +198,11 @@ describe('runCcseAgent', () => {
   it('inyecta en el system prompt la pregunta pendiente del intento activo', async () => {
     vi.mocked(getActiveCcseAttempt).mockResolvedValue(ACTIVE);
 
-    const result = await runCcseAgent({ content: 'c', userId: 'user-1', conversationHistory: [] });
+    const result = await runCcseAgent({
+      content: 'sigamos',
+      userId: 'user-1',
+      conversationHistory: [],
+    });
     expect(result.response).toBe('Seguimos cuando quieras con el simulacro.');
     expect(systemPrompt()).toContain('Pregunta 3 de 25');
     expect(systemPrompt()).toContain('a) 1975');
@@ -228,22 +236,31 @@ describe('runCcseAgent', () => {
     vi.mocked(getActiveCcseAttempt).mockResolvedValue(ACTIVE);
     const text = '✅ ¡Correcto!\nTu respuesta: c) 1978\nRespuesta correcta: c) 1978';
     mockAgentMessages([
-      { content: 'c' },
+      { content: 'la tercera' },
       { content: '', tool_calls: [{ id: 't1', name: 'answer_ccse_question', args: {} }] },
       { content: JSON.stringify(ANSWER_OUTPUT), name: 'answer_ccse_question', tool_call_id: 't1' },
       { content: text },
     ]);
 
-    const result = await runCcseAgent({ content: 'c', userId: 'user-1', conversationHistory: [] });
+    const result = await runCcseAgent({
+      content: 'la tercera',
+      userId: 'user-1',
+      conversationHistory: [],
+    });
     expect(result.response).toBe(text);
   });
 
   it('reemplaza una corrección inventada por una respuesta determinista y lo registra', async () => {
     vi.mocked(getActiveCcseAttempt).mockResolvedValue(ACTIVE);
-    mockAgentMessages([{ content: 'c' }, { content: '✅ ¡Correcto! Muy bien.' }]);
+    mockAgentMessages([{ content: 'la tercera' }, { content: '✅ ¡Correcto! Muy bien.' }]);
 
-    const result = await runCcseAgent({ content: 'c', userId: 'user-1', conversationHistory: [] });
+    const result = await runCcseAgent({
+      content: 'la tercera',
+      userId: 'user-1',
+      conversationHistory: [],
+    });
     expect(result.response).not.toContain('✅');
+    expect(result.response).toContain('No llegué a registrar tu respuesta');
     expect(result.response).toContain('Pregunta 3 de 25');
     expect(logAgentAction).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -263,12 +280,12 @@ describe('runCcseAgent', () => {
       { content: 'system' },
       { content: 'hola' },
       { content: JSON.stringify(ANSWER_OUTPUT), name: 'answer_ccse_question', tool_call_id: 'old' },
-      { content: 'c' },
+      { content: 'la tercera' },
       { content: text },
     ]);
 
     const result = await runCcseAgent({
-      content: 'c',
+      content: 'la tercera',
       userId: 'user-1',
       conversationHistory: [
         { role: 'user', content: 'hola' },
@@ -276,5 +293,106 @@ describe('runCcseAgent', () => {
       ],
     });
     expect(result.response).not.toBe(text);
+  });
+});
+
+describe('parseOptionLetter', () => {
+  it.each([
+    ['c', 'c'],
+    ['C', 'c'],
+    [' c) ', 'c'],
+    ['c.', 'c'],
+    ['"c"', 'c'],
+    ['la c', 'c'],
+    ['opción b', 'b'],
+    ['Opcion A', 'a'],
+  ])('%j es la letra %s', (input, letter) => {
+    expect(parseOptionLetter(input)).toBe(letter);
+  });
+
+  it.each(['la segunda', 'El Teide', 'c, creo', 'e', '¿cuál era?', 'abc', ''])(
+    '%j no es una letra suelta',
+    (input) => {
+      expect(parseOptionLetter(input)).toBeNull();
+    },
+  );
+});
+
+describe('runCcseAgent — atajo para una letra suelta', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const ANSWERED = {
+    ok: true as const,
+    isCorrect: true,
+    selectedOption: 2,
+    correctOption: 2,
+    correctOptionText: '1978',
+    source: 'Manual CCSE, Bloque 1',
+    progress: { answered: 3, total: 25, correct: 2 },
+    nextQuestion: { ...QUESTION, questionId: 'q-4', position: 3, questionText: 'Siguiente' },
+    finished: null,
+  };
+
+  it('con un intento abierto, registra la letra en código sin llamar al LLM', async () => {
+    vi.mocked(getActiveCcseAttempt).mockResolvedValue(ACTIVE);
+    vi.mocked(answerCcseQuestion).mockResolvedValue(ANSWERED);
+
+    const result = await runCcseAgent({ content: 'C', userId: 'user-1', conversationHistory: [] });
+
+    expect(answerCcseQuestion).toHaveBeenCalledWith('user-1', 'q-3', 2);
+    expect(createReactAgent).not.toHaveBeenCalled();
+    expect(result.response).toContain('✅ ¡Correcto!');
+    expect(result.response).toContain('Tu respuesta: c) 1978');
+    expect(result.response).toContain('Respuesta correcta: c) 1978');
+    expect(result.response).toContain('Fuente: Manual CCSE, Bloque 1');
+    expect(result.response).toContain('Pregunta 4 de 25');
+    expect(logAgentAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'ccse_chat_response',
+        details: { hadActiveAttempt: true, fastPath: true },
+      }),
+    );
+  });
+
+  it('al responder la última pregunta muestra el resultado final', async () => {
+    vi.mocked(getActiveCcseAttempt).mockResolvedValue({
+      ...ACTIVE,
+      answered: 24,
+      nextQuestion: { ...QUESTION, position: 24 },
+    });
+    vi.mocked(answerCcseQuestion).mockResolvedValue({
+      ...ANSWERED,
+      progress: { answered: 25, total: 25, correct: 16 },
+      nextQuestion: null,
+      finished: { score: 16, maxScore: 25, passed: true },
+    });
+
+    const result = await runCcseAgent({ content: 'c', userId: 'user-1', conversationHistory: [] });
+    expect(result.response).toContain('Resultado: 16 de 25 aciertos (64%). APROBADO.');
+  });
+
+  it('sin intento abierto, una letra va al LLM', async () => {
+    vi.mocked(getActiveCcseAttempt).mockResolvedValue(null);
+    await runCcseAgent({ content: 'c', userId: 'user-1', conversationHistory: [] });
+    expect(answerCcseQuestion).not.toHaveBeenCalled();
+    expect(createReactAgent).toHaveBeenCalled();
+  });
+
+  it('una respuesta libre va al LLM', async () => {
+    vi.mocked(getActiveCcseAttempt).mockResolvedValue(ACTIVE);
+    await runCcseAgent({ content: 'la tercera', userId: 'user-1', conversationHistory: [] });
+    expect(answerCcseQuestion).not.toHaveBeenCalled();
+    expect(createReactAgent).toHaveBeenCalled();
+  });
+
+  it('si el registro falla (otra pestaña respondió antes), cae al LLM', async () => {
+    vi.mocked(getActiveCcseAttempt).mockResolvedValue(ACTIVE);
+    vi.mocked(answerCcseQuestion).mockResolvedValue({
+      ok: false,
+      error: 'NOT_CURRENT_QUESTION',
+    } as any);
+
+    await runCcseAgent({ content: 'c', userId: 'user-1', conversationHistory: [] });
+    expect(createReactAgent).toHaveBeenCalled();
   });
 });

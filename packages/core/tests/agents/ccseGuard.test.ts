@@ -181,6 +181,16 @@ describe('buildCcseFallback', () => {
     expect(buildCcseFallback([], Q2)).toContain(Q2);
   });
 
+  it('si se rechazó una corrección sin tool, avisa que la respuesta no se registró', () => {
+    const text = buildCcseFallback([], Q2, 'correction_without_tool');
+    expect(text).toContain('No llegué a registrar tu respuesta');
+    expect(text).toContain(Q2);
+  });
+
+  it('por otros motivos de rechazo, no dice que la respuesta no se registró', () => {
+    expect(buildCcseFallback([], Q2, 'question_not_from_tool')).not.toContain('No llegué');
+  });
+
   it('sin tools ni intento abierto, ofrece empezar un simulacro', () => {
     expect(buildCcseFallback([], null)).toMatch(/simulacro/);
   });

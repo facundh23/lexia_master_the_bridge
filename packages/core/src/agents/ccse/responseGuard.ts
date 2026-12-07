@@ -140,12 +140,14 @@ export function checkCcseResponse(
 }
 
 /**
- * Respuesta de respaldo construida solo con datos de las tools o de la base, para cuando el
- * texto del LLM no pasa el guard. La última tool útil del turno manda.
+ * Respuesta construida solo con datos de las tools o de la base. Se usa cuando el texto del LLM
+ * no pasa el guard y en el atajo de una letra suelta, que no pasa por el LLM. La última tool
+ * útil del turno manda.
  */
 export function buildCcseFallback(
   tools: CcseToolOutput[],
   pendingQuestionDisplay: string | null,
+  reason?: CcseGuardReason,
 ): string {
   for (const { name, output } of [...tools].reverse()) {
     if (name === 'answer_ccse_question' && !output.error) {
@@ -165,6 +167,13 @@ export function buildCcseFallback(
       return output.display;
     }
   }
-  if (pendingQuestionDisplay) return `Seguimos con el simulacro.\n\n${pendingQuestionDisplay}`;
+  if (pendingQuestionDisplay) {
+    // Si el LLM corrigió sin llamar a la tool, la respuesta no quedó registrada: hay que decirlo.
+    const intro =
+      reason === 'correction_without_tool'
+        ? 'No llegué a registrar tu respuesta. ¿Me la repites?'
+        : 'Seguimos con el simulacro.';
+    return `${intro}\n\n${pendingQuestionDisplay}`;
+  }
   return '¿Quieres empezar un simulacro del CCSE? Dime "empezar" y te muestro la primera pregunta.';
 }

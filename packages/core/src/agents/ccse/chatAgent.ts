@@ -70,6 +70,69 @@ function describeState(active: ActiveCcseAttempt | null): string {
 const json = (value: unknown) => JSON.stringify(value);
 
 /**
+ * Registra la respuesta a la pregunta pendiente. La comparten la tool del LLM y el atajo de una
+ * letra suelta, para que las dos registren y devuelvan exactamente lo mismo.
+ */
+async function answerPendingQuestion(
+  userId: string,
+  questionNumber: number,
+  option: Letter,
+): Promise<Record<string, any>> {
+  const active = await getActiveCcseAttempt(userId);
+  const current = active?.nextQuestion;
+  if (!active || !current) return { error: 'NO_ACTIVE_ATTEMPT' };
+  if (questionNumber !== current.position + 1) {
+    return {
+      error: 'NOT_CURRENT_QUESTION',
+      currentQuestionNumber: current.position + 1,
+      display: formatCcseQuestion(current, active.total),
+    };
+  }
+
+  const selected = LETTERS.indexOf(option);
+  const result = await answerCcseQuestion(userId, current.questionId, selected);
+  if (!result.ok) return { error: result.error };
+
+  return {
+    isCorrect: result.isCorrect,
+    recordedAnswer: optionLabel(result.selectedOption, current.options),
+    correctAnswer: optionLabel(result.correctOption, current.options),
+    source: result.source,
+    progress: result.progress,
+    nextDisplay: result.nextQuestion
+      ? formatCcseQuestion(result.nextQuestion, result.progress.total)
+      : null,
+    finished: result.finished
+      ? {
+          ...result.finished,
+          percent: Math.round(
+            (result.finished.score / Math.max(result.finished.maxScore, 1)) * 100,
+          ),
+          resultText: formatCcseResult(
+            result.finished.score,
+            result.finished.maxScore,
+            result.finished.passed,
+          ),
+        }
+      : null,
+  };
+}
+
+/**
+ * Letra de una respuesta que es solo eso: "c", "C", "c)", "la c", "opción b". Devuelve null para
+ * cualquier otra cosa ("la segunda", "c, creo"), que interpreta el LLM.
+ */
+export function parseOptionLetter(content: string): Letter | null {
+  const text = content
+    .trim()
+    .toLowerCase()
+    .replace(/^["'«“]+|["'»”.!]+$/g, '')
+    .trim();
+  const match = /^(?:la\s+|opci[oó]n\s+)?([a-d])\s*\)?$/.exec(text);
+  return match ? (match[1] as Letter) : null;
+}
+
+/**
  * Tools del simulacro atadas al userId del request. El LLM nunca propone un userId ni un
  * attemptId: el intento se resuelve en la base. Para responder, el LLM indica el número de
  * pregunta que vio el usuario y la letra; la traducción a índice la hace el código.
@@ -122,46 +185,8 @@ export function createCcseTools(userId: string) {
   );
 
   const answer = tool(
-    async ({ questionNumber, option }: { questionNumber: number; option: Letter }) => {
-      const active = await getActiveCcseAttempt(userId);
-      const current = active?.nextQuestion;
-      if (!active || !current) return json({ error: 'NO_ACTIVE_ATTEMPT' });
-      if (questionNumber !== current.position + 1) {
-        return json({
-          error: 'NOT_CURRENT_QUESTION',
-          currentQuestionNumber: current.position + 1,
-          display: formatCcseQuestion(current, active.total),
-        });
-      }
-
-      const selected = LETTERS.indexOf(option);
-      const result = await answerCcseQuestion(userId, current.questionId, selected);
-      if (!result.ok) return json({ error: result.error });
-
-      return json({
-        isCorrect: result.isCorrect,
-        recordedAnswer: optionLabel(result.selectedOption, current.options),
-        correctAnswer: optionLabel(result.correctOption, current.options),
-        source: result.source,
-        progress: result.progress,
-        nextDisplay: result.nextQuestion
-          ? formatCcseQuestion(result.nextQuestion, result.progress.total)
-          : null,
-        finished: result.finished
-          ? {
-              ...result.finished,
-              percent: Math.round(
-                (result.finished.score / Math.max(result.finished.maxScore, 1)) * 100,
-              ),
-              resultText: formatCcseResult(
-                result.finished.score,
-                result.finished.maxScore,
-                result.finished.passed,
-              ),
-            }
-          : null,
-      });
-    },
+    async ({ questionNumber, option }: { questionNumber: number; option: Letter }) =>
+      json(await answerPendingQuestion(userId, questionNumber, option)),
     {
       name: 'answer_ccse_question',
       description:
@@ -221,6 +246,32 @@ function collectToolOutputs(messages: any[], inputCount: number): CcseToolOutput
 }
 
 export async function runCcseAgent(input: CcseChatInput): Promise<CcseChatResult> {
+  // El estado sale de la base en cada turno: el historial del chat solo guarda texto.
+  const active = await getActiveCcseAttempt(input.userId);
+
+  // Atajo: con un intento abierto, una letra suelta se registra en código, sin LLM. Es el caso
+  // más común, y así el LLM no puede saltarse la tool ni traducir mal la letra. Si el registro
+  // falla (por ejemplo, otra pestaña respondió antes), sigue el camino normal.
+  const letter = parseOptionLetter(input.content);
+  if (active?.nextQuestion && letter) {
+    const output = await answerPendingQuestion(
+      input.userId,
+      active.nextQuestion.position + 1,
+      letter,
+    );
+    if (!output.error) {
+      await logAgentAction({
+        agentId: AGENT_IDENTITIES.ccse.id,
+        action: 'ccse_chat_response',
+        userId: input.userId,
+        scopeUsed: 'read:ccse_bank',
+        details: { hadActiveAttempt: true, fastPath: true },
+      });
+      const response = buildCcseFallback([{ name: 'answer_ccse_question', output }], null);
+      return { response, citations: [] };
+    }
+  }
+
   const model = new ChatAnthropic({
     model: process.env.CCSE_MODEL ?? 'claude-haiku-4-5-20251001',
     apiKey: process.env.ANTHROPIC_API_KEY,
@@ -230,8 +281,6 @@ export async function runCcseAgent(input: CcseChatInput): Promise<CcseChatResult
 
   const agent = createReactAgent({ llm: model as any, tools: createCcseTools(input.userId) });
 
-  // El estado sale de la base en cada turno: el historial del chat solo guarda texto.
-  const active = await getActiveCcseAttempt(input.userId);
   const messages = [
     new SystemMessage(`${CCSE_SYSTEM_PROMPT}\n\n${describeState(active)}`),
     ...sanitizeHistory(input.conversationHistory).map((m) =>
@@ -251,7 +300,7 @@ export async function runCcseAgent(input: CcseChatInput): Promise<CcseChatResult
   if (!check.ok) {
     const now = await getActiveCcseAttempt(input.userId);
     const pending = now?.nextQuestion ? formatCcseQuestion(now.nextQuestion, now.total) : null;
-    response = buildCcseFallback(toolOutputs, pending);
+    response = buildCcseFallback(toolOutputs, pending, check.reason);
     await logAgentAction({
       agentId: AGENT_IDENTITIES.ccse.id,
       action: 'ccse_response_rejected',
