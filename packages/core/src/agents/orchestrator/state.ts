@@ -13,6 +13,8 @@ export interface OrchestratorInput {
   vertical: string;
   conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }>;
   caseData?: CaseData;
+  /** Dato de la base (no del LLM): el usuario tiene un simulacro CCSE con preguntas pendientes. */
+  hasActiveCcseAttempt?: boolean;
 }
 
 export interface OrchestratorOutput {
