@@ -74,6 +74,17 @@ describe('POST /api/conversations/:id/messages/stream', () => {
     return parseSse((await postStreamRaw()).payload);
   }
 
+  it('pasa conversationId al core (revisión humana)', async () => {
+    vi.mocked(runLexiaCoreStream).mockImplementation(async (_input, onToken) => {
+      onToken(VALIDATED);
+      return { response: VALIDATED, blocked: false, citations: [], route: 'normativa' };
+    });
+
+    await postStreamRaw();
+
+    expect(vi.mocked(runLexiaCoreStream).mock.calls.at(-1)![0].conversationId).toBe(conversationId);
+  });
+
   it('pide a los proxies no transformar la respuesta, para que no compriman ni acumulen eventos', async () => {
     vi.mocked(runLexiaCoreStream).mockImplementation(async (_input, onToken) => {
       onToken(VALIDATED);

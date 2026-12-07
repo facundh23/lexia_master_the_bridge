@@ -17,6 +17,7 @@ vi.mock('@lexia/core', async (importOriginal) => {
 });
 
 import { buildServer } from '../src/server.js';
+import { runLexiaCore } from '@lexia/core';
 import { createDb, schema } from '@lexia/db';
 import { eq } from 'drizzle-orm';
 
@@ -71,6 +72,16 @@ describe('Conversations + Messages API', () => {
     expect(body.userMessage.role).toBe('user');
     expect(body.assistantMessage.role).toBe('assistant');
     expect(body.assistantMessage.content).toContain('Art. 22');
+  });
+
+  it('POST /api/conversations/:id/messages — pasa conversationId al core (revisión humana)', async () => {
+    await app.inject({
+      method: 'POST',
+      url: `/api/conversations/${conversationId}/messages`,
+      headers: { cookie: sessionCookie },
+      payload: { content: '¿Ya puedo pedir la nacionalidad?' },
+    });
+    expect(vi.mocked(runLexiaCore).mock.calls.at(-1)![0].conversationId).toBe(conversationId);
   });
 
   it('GET /api/conversations — lists conversations', async () => {

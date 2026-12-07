@@ -95,6 +95,7 @@ export const messagesRoute: FastifyPluginAsync = async (app) => {
         userId: request.userId,
         vertical: 'nacionalidad_residencia',
         caseData,
+        conversationId,
       });
 
       if (lexiaResult.blocked) {
@@ -226,6 +227,7 @@ export const messagesRoute: FastifyPluginAsync = async (app) => {
             userId: request.userId,
             vertical: 'nacionalidad_residencia',
             caseData,
+            conversationId,
           },
           (token) => {
             streamedTokens.push(token);
