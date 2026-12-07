@@ -48,4 +48,37 @@ describe('runValidatorAgent', () => {
     expect(result.valid).toBe(true);
     process.env.ANTHROPIC_API_KEY = original;
   });
+
+  it('skips validation for the ccse route without calling the model', async () => {
+    process.env.ANTHROPIC_API_KEY = 'test-key';
+    vi.mocked(ChatAnthropic).mockClear();
+    const result = await runValidatorAgent('¡Correcto! La respuesta es 1978.', 'ccse');
+    expect(result).toEqual({ valid: true, reason: 'skipped' });
+    expect(ChatAnthropic).not.toHaveBeenCalled();
+  });
+
+  it('uses the eligibility prompt for the eligibility route', async () => {
+    process.env.ANTHROPIC_API_KEY = 'test-key';
+    const invoke = vi.fn().mockResolvedValue({ valid: true, reason: 'ok' });
+    vi.mocked(ChatAnthropic).mockImplementationOnce(
+      () => ({ withStructuredOutput: vi.fn().mockReturnValue({ invoke }) }) as never,
+    );
+    await runValidatorAgent('Según el Art. 22.1 CC, en tu caso ya cumples.', 'eligibility');
+    const sent = JSON.stringify(invoke.mock.calls[0]![0]);
+    expect(sent).toContain('eligibility evaluation');
+  });
+
+  // Una ruta sin prompt configurado es un bug de configuración: debe verse como error,
+  // no disfrazarse de rechazo fail-secure ni recibir en silencio el prompt de normativa.
+  it('throws for an unknown route instead of returning a fail-secure rejection', async () => {
+    process.env.ANTHROPIC_API_KEY = 'test-key';
+    await expect(runValidatorAgent('texto', 'asilo' as never)).rejects.toThrow(/asilo/);
+  });
+
+  it('throws for an unknown route even without API key', async () => {
+    const original = process.env.ANTHROPIC_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+    await expect(runValidatorAgent('texto', 'asilo' as never)).rejects.toThrow(/asilo/);
+    process.env.ANTHROPIC_API_KEY = original;
+  });
 });

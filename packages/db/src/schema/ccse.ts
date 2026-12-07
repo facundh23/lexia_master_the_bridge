@@ -42,6 +42,8 @@ export const ccseAttemptQuestions = pgTable(
     questionId: uuid('question_id')
       .notNull()
       .references(() => ccseQuestions.id, { onDelete: 'restrict' }),
+    // Orden de presentación dentro del intento (0-based). Las filas anteriores a SPEC 03 quedan en 0.
+    position: integer('position').notNull().default(0),
     selectedOption: integer('selected_option'),
     isCorrect: boolean('is_correct'),
   },

@@ -137,7 +137,7 @@ describe('runValidatorAgent — fail-secure', () => {
         }) as never,
     );
 
-    const result = await runValidatorAgent('alguna respuesta larga aquí', 'tramites');
+    const result = await runValidatorAgent('alguna respuesta larga aquí', 'normativa');
     expect(result.valid).toBe(false);
     expect(result.reason).toBe('validator_error_fail_secure');
   });

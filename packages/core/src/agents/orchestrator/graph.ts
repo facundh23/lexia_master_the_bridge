@@ -2,6 +2,7 @@ import { triageQuery } from './triage.js';
 import { runNormativaAgent } from '../normativa/agent.js';
 import { runEligibilityAgent } from '../eligibility/agent.js';
 import { runValidatorAgent } from '../validator/index.js';
+import { runCcseAgent } from '../ccse/chatAgent.js';
 import type { OrchestratorHooks, OrchestratorInput, OrchestratorOutput } from './state.js';
 
 const OUT_OF_SCOPE_RESPONSE =
@@ -92,6 +93,19 @@ export async function runOrchestrator(
         return { response: retry.response, citations: retry.citations, route: 'eligibility' };
       }
       return { response: result.response, citations: result.citations, route: 'eligibility' };
+    }
+
+    case 'ccse': {
+      // Sin validator: no es asesoramiento legal y los datos del simulacro salen de la base
+      // (lo garantiza el guard de agents/ccse/responseGuard.ts). El output pipeline sí se aplica.
+      // Se pasa el mensaje original y no el subQuery, para que un "b" no llegue reformulado.
+      onStatus?.('practicing');
+      const result = await runCcseAgent({
+        content: input.content,
+        userId: input.userId,
+        conversationHistory: input.conversationHistory,
+      });
+      return { response: result.response, citations: result.citations, route: 'ccse' };
     }
 
     case 'out_of_scope':

@@ -7,16 +7,18 @@ import { AGENT_IDENTITIES } from '../../nhi/agentIdentities.js';
 
 const TriageSchema = z.object({
   route: z
-    .enum(['normativa', 'eligibility', 'out_of_scope'])
+    .enum(['normativa', 'eligibility', 'ccse', 'out_of_scope'])
     .describe(
       'normativa: preguntas sobre leyes, procedimientos, documentación, plazos generales. ' +
         'eligibility: el usuario pregunta si YA cumple los requisitos temporales o cuánto le falta. ' +
+        'ccse: el usuario quiere practicar con un simulacro del examen CCSE o responde a una pregunta del simulacro. ' +
         'out_of_scope: preguntas no relacionadas con la nacionalidad española por residencia.',
     ),
   subQuery: z
     .string()
     .describe(
-      'La consulta del usuario con su intención preservada, ligeramente reformulada para mayor claridad.',
+      'La consulta del usuario con su intención preservada, ligeramente reformulada para mayor claridad. ' +
+        'Si la ruta es ccse, copia el mensaje del usuario sin cambios.',
     ),
 });
 
@@ -25,9 +27,24 @@ export type TriageOutput = z.infer<typeof TriageSchema>;
 const TRIAGE_SYSTEM_PROMPT = `Eres el enrutador de Lexia. Clasifica la consulta del usuario en una de estas categorías:
 - normativa: preguntas sobre requisitos legales, documentación, procedimientos, plazos, leyes (la mayoría de consultas)
 - eligibility: el usuario pregunta si ÉL/ELLA ya puede solicitar la nacionalidad o cuánto tiempo le falta específicamente
+- ccse: el usuario quiere hacer, empezar, retomar o abandonar un simulacro (test de práctica) del examen CCSE, o responde a una pregunta del simulacro
 - out_of_scope: preguntas sin relación con la nacionalidad española por residencia
 
+## Límite entre ccse y normativa
+- ccse es practicar el examen. Pedir información sobre el examen es normativa.
+- "Quiero hacer un simulacro del CCSE", "ponme un test de práctica", "sigamos con el examen" → ccse
+- "¿Qué es el CCSE?", "¿cuánto cuesta el examen CCSE?", "¿dónde me inscribo al CCSE?", "¿quién está exento del CCSE?" → normativa
+- Si el usuario tiene un simulacro abierto, una respuesta corta como "b", "la segunda", "1978", "no lo sé", "retomar" o "abandonarlo" → ccse
+- Si el usuario tiene un simulacro abierto pero hace una pregunta legal o sobre su caso → normativa o eligibility (el simulacro queda guardado)
+- Si el último mensaje del asistente ofrecía empezar un simulacro y el usuario acepta ("sí", "vale", "otro") → ccse
+
 Devuelve la clasificación y la consulta refinada preservando el idioma del usuario.`;
+
+function ccseState(hasActiveCcseAttempt: boolean | undefined): string {
+  return hasActiveCcseAttempt
+    ? 'Estado (dato del sistema): El usuario tiene un simulacro CCSE abierto con preguntas pendientes.'
+    : 'Estado (dato del sistema): El usuario no tiene ningún simulacro CCSE abierto.';
+}
 
 export async function triageQuery(input: OrchestratorInput): Promise<TriageOutput> {
   const model = new ChatAnthropic({
@@ -45,7 +62,7 @@ export async function triageQuery(input: OrchestratorInput): Promise<TriageOutpu
       : '';
 
   const triage = await model.invoke([
-    new SystemMessage(TRIAGE_SYSTEM_PROMPT),
+    new SystemMessage(`${TRIAGE_SYSTEM_PROMPT}\n\n${ccseState(input.hasActiveCcseAttempt)}`),
     new HumanMessage(input.content + recentHistory),
   ]);
 
@@ -54,7 +71,7 @@ export async function triageQuery(input: OrchestratorInput): Promise<TriageOutpu
     action: 'triage_query',
     userId: input.userId,
     scopeUsed: 'read:user_context,read:conversation_history',
-    details: { route: triage.route },
+    details: { route: triage.route, hasActiveCcseAttempt: input.hasActiveCcseAttempt ?? false },
   });
 
   return triage;

@@ -4,6 +4,9 @@ const db = createDb(
   process.env.DATABASE_URL ?? 'postgresql://lexia:lexia@localhost:5432/lexia_dev',
 );
 
+// Preguntas de práctica escritas para Lexia: no son las preguntas oficiales del Instituto Cervantes.
+// "source" cita la norma que respalda el dato o, si no hay una, la tarea del temario oficial a la
+// que pertenece el tema. Revisadas el 2026-12-07 (verifiedByHuman sigue en false).
 const questions = [
   // --- CONSTITUCIÓN (10) ---
   {
@@ -13,7 +16,8 @@ const questions = [
     category: 'constitucion',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 1',
+    source:
+      'Temario CCSE (Instituto Cervantes), tarea 1: Gobierno, legislación y participación ciudadana',
   },
   {
     questionText: '¿Cuántos artículos tiene la Constitución Española?',
@@ -22,7 +26,8 @@ const questions = [
     category: 'constitucion',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 1',
+    source:
+      'Temario CCSE (Instituto Cervantes), tarea 1: Gobierno, legislación y participación ciudadana',
   },
   {
     questionText: '¿Cuál es la forma política del Estado español según la Constitución?',
@@ -73,7 +78,8 @@ const questions = [
     category: 'constitucion',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Constitución Española, art. 123',
+    source:
+      'Constitución Española, arts. 159-165; Ley Orgánica 2/1979 del Tribunal Constitucional, art. 1',
   },
   {
     questionText: '¿Cuántos títulos tiene la Constitución Española además del Título Preliminar?',
@@ -82,7 +88,8 @@ const questions = [
     category: 'constitucion',
     difficulty: 'hard',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 1',
+    source:
+      'Temario CCSE (Instituto Cervantes), tarea 1: Gobierno, legislación y participación ciudadana',
   },
   {
     questionText: '¿Qué establece el artículo 1.1 de la Constitución sobre el Estado español?',
@@ -110,7 +117,7 @@ const questions = [
     category: 'constitucion',
     difficulty: 'hard',
     verifiedByHuman: false,
-    source: 'Constitución Española, art. 166',
+    source: 'Constitución Española, arts. 87.1, 87.2 y 166',
   },
   {
     questionText: '¿Cuándo se celebra el Día de la Constitución Española?',
@@ -119,7 +126,7 @@ const questions = [
     category: 'constitucion',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 1',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española',
   },
   // --- GOBIERNO (10) ---
   {
@@ -134,7 +141,7 @@ const questions = [
     category: 'gobierno',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 2',
+    source: 'Constitución Española, art. 66.1',
   },
   {
     questionText: '¿Cuáles son las dos cámaras que forman las Cortes Generales?',
@@ -157,21 +164,21 @@ const questions = [
     category: 'gobierno',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Constitución Española, art. 68',
+    source: 'Constitución Española, art. 68.1 (entre 300 y 400); LOREG, art. 162.1 (350)',
   },
   {
     questionText: '¿Quién nombra al Presidente del Gobierno en España?',
     options: [
       'El Congreso directamente',
       'El Tribunal Constitucional',
-      'El Rey, a propuesta del Congreso',
+      'El Rey, después de que el Congreso le otorgue su confianza',
       'Los ciudadanos en elección directa',
     ],
     correctOption: 2,
     category: 'gobierno',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Constitución Española, art. 99',
+    source: 'Constitución Española, arts. 62.d y 99',
   },
   {
     questionText: '¿Cómo se llama el jefe del Estado en España?',
@@ -194,7 +201,7 @@ const questions = [
     category: 'gobierno',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Constitución Española, art. 68',
+    source: 'Constitución Española, arts. 68.4 y 69.6',
   },
   {
     questionText: '¿Qué es el Defensor del Pueblo?',
@@ -236,7 +243,8 @@ const questions = [
     category: 'gobierno',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 2',
+    source:
+      'Temario CCSE (Instituto Cervantes), tarea 1: Gobierno, legislación y participación ciudadana',
   },
   {
     questionText: '¿Qué es el Consejo de Estado?',
@@ -260,7 +268,8 @@ const questions = [
     category: 'territorio',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 3',
+    source:
+      'Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política',
   },
   {
     questionText: '¿Cuántas provincias tiene España?',
@@ -269,7 +278,8 @@ const questions = [
     category: 'territorio',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 3',
+    source:
+      'Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política',
   },
   {
     questionText: '¿Cuál es la comunidad autónoma más extensa de España?',
@@ -278,7 +288,8 @@ const questions = [
     category: 'territorio',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 3',
+    source:
+      'Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política',
   },
   {
     questionText: '¿Cuántas ciudades autónomas tiene España?',
@@ -287,16 +298,18 @@ const questions = [
     category: 'territorio',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 3',
+    source:
+      'Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política',
   },
   {
     questionText: '¿Cuál es la comunidad autónoma más poblada de España?',
-    options: ['Madrid', 'Cataluña', 'Andalucía', 'Valencia'],
+    options: ['Madrid', 'Cataluña', 'Andalucía', 'Comunidad Valenciana'],
     correctOption: 2,
     category: 'territorio',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 3',
+    source:
+      'Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política',
   },
   {
     questionText: '¿Qué son los Estatutos de Autonomía?',
@@ -324,7 +337,8 @@ const questions = [
     category: 'territorio',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 3',
+    source:
+      'Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política',
   },
   {
     questionText: '¿Con qué país comparte España la mayor parte de la Península Ibérica?',
@@ -333,7 +347,8 @@ const questions = [
     category: 'territorio',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 3',
+    source:
+      'Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política',
   },
   {
     questionText: '¿Cuál es la cadena montañosa que separa España de Francia?',
@@ -342,7 +357,8 @@ const questions = [
     category: 'territorio',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 3',
+    source:
+      'Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política',
   },
   {
     questionText: '¿Cuál es el río más caudaloso de España?',
@@ -351,7 +367,8 @@ const questions = [
     category: 'territorio',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 3',
+    source:
+      'Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política',
   },
   // --- HISTORIA (10) ---
   {
@@ -361,7 +378,7 @@ const questions = [
     category: 'historia',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 4',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España',
   },
   {
     questionText:
@@ -371,7 +388,7 @@ const questions = [
     category: 'historia',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 4',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España',
   },
   {
     questionText: '¿Quién fue el primer presidente del Gobierno de la democracia española?',
@@ -380,7 +397,7 @@ const questions = [
     category: 'historia',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 4',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España',
   },
   {
     questionText: '¿En qué año entró España en la Comunidad Económica Europea?',
@@ -389,7 +406,7 @@ const questions = [
     category: 'historia',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 4',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España',
   },
   {
     questionText: '¿Qué ocurrió en España el 23 de febrero de 1981?',
@@ -403,7 +420,7 @@ const questions = [
     category: 'historia',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 4',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España',
   },
   {
     questionText: '¿Cuándo tuvo lugar la Guerra Civil española?',
@@ -412,7 +429,7 @@ const questions = [
     category: 'historia',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 4',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España',
   },
   {
     questionText:
@@ -422,7 +439,7 @@ const questions = [
     category: 'historia',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 4',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España',
   },
   {
     questionText: '¿Qué rey reinaba en España antes de la proclamación de la Segunda República?',
@@ -431,7 +448,7 @@ const questions = [
     category: 'historia',
     difficulty: 'hard',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 4',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España',
   },
   {
     questionText: '¿En qué año se proclamó la Segunda República española?',
@@ -440,7 +457,7 @@ const questions = [
     category: 'historia',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 4',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España',
   },
   {
     questionText: '¿Qué conquista marcó el fin de la Reconquista en 1492?',
@@ -454,17 +471,17 @@ const questions = [
     category: 'historia',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 4',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España',
   },
   // --- SOCIEDAD (10) ---
   {
     questionText: '¿Cuántos habitantes tiene España aproximadamente?',
-    options: ['35 millones', '40 millones', '47 millones', '55 millones'],
+    options: ['35 millones', '40 millones', '49 millones', '55 millones'],
     correctOption: 2,
     category: 'sociedad',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 5',
+    source: 'INE, Censo Anual de Población a 1 de enero de 2025',
   },
   {
     questionText: '¿Cuál es la moneda oficial de España?',
@@ -473,7 +490,7 @@ const questions = [
     category: 'sociedad',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 5',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española',
   },
   {
     questionText: '¿En qué año adoptó España el euro como moneda de curso legal?',
@@ -482,7 +499,7 @@ const questions = [
     category: 'sociedad',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 5',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española',
   },
   {
     questionText: '¿Qué celebra España el 12 de octubre?',
@@ -496,7 +513,7 @@ const questions = [
     category: 'sociedad',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 5',
+    source: 'Ley 18/1987, que establece el Día de la Fiesta Nacional de España',
   },
   {
     questionText: '¿Cuál es el pico más alto de todo el territorio español?',
@@ -505,7 +522,8 @@ const questions = [
     category: 'sociedad',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 5',
+    source:
+      'Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política',
   },
   {
     questionText: '¿Quién escribió "Don Quijote de la Mancha"?',
@@ -519,7 +537,7 @@ const questions = [
     category: 'sociedad',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 5',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España',
   },
   {
     questionText: '¿Quién pintó el cuadro "Las Meninas"?',
@@ -528,7 +546,7 @@ const questions = [
     category: 'sociedad',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 5',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España',
   },
   {
     questionText: '¿Cuál es el premio literario de mayor prestigio en lengua española?',
@@ -542,7 +560,7 @@ const questions = [
     category: 'sociedad',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 5',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España',
   },
   {
     questionText: '¿En qué ciudad española está la Sagrada Familia?',
@@ -551,21 +569,16 @@ const questions = [
     category: 'sociedad',
     difficulty: 'easy',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 5',
+    source: 'Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España',
   },
   {
-    questionText: '¿Cuál es la festividad más importante de la Semana Santa española?',
-    options: [
-      'El Viernes de Dolores',
-      'El Domingo de Ramos',
-      'El Viernes Santo',
-      'El Domingo de Resurrección',
-    ],
-    correctOption: 3,
+    questionText: '¿Qué día de la Semana Santa es fiesta en toda España?',
+    options: ['El Domingo de Ramos', 'El Jueves Santo', 'El Viernes Santo', 'El Lunes de Pascua'],
+    correctOption: 2,
     category: 'sociedad',
     difficulty: 'medium',
     verifiedByHuman: false,
-    source: 'Manual CCSE, Bloque 5',
+    source: 'Real Decreto 2001/1983, art. 45 (fiestas laborales de ámbito nacional)',
   },
 ];
 

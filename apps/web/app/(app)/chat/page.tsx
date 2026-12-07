@@ -12,7 +12,13 @@ interface Message {
   content: string;
 }
 
-type StreamStatus = 'analyzing' | 'searching' | 'evaluating' | 'validating' | 'retrying';
+type StreamStatus =
+  | 'analyzing'
+  | 'searching'
+  | 'evaluating'
+  | 'validating'
+  | 'retrying'
+  | 'practicing';
 
 const STATUS_LABELS: Record<StreamStatus, string> = {
   analyzing: 'Analizando tu pregunta…',
@@ -20,6 +26,7 @@ const STATUS_LABELS: Record<StreamStatus, string> = {
   evaluating: 'Evaluando tu caso…',
   validating: 'Verificando la respuesta…',
   retrying: 'Ajustando la respuesta…',
+  practicing: 'Preparando el simulacro…',
 };
 
 type SseEvent =

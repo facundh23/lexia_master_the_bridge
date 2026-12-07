@@ -1,0 +1,1 @@
+ALTER TABLE "ccse_attempt_questions" ADD COLUMN "position" integer DEFAULT 0 NOT NULL;
