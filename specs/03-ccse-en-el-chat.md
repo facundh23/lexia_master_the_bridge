@@ -1,6 +1,6 @@
 # SPEC 03 — Simulacro CCSE dentro del chat
 
-> **Estado:** Implementado (pendiente de la CI del PR)
+> **Estado:** Implementado
 > **Depende de:** SPEC 01 (pipeline de `runOrchestrator` con `onStatus`)
 > **Fecha:** 2026-11-07
 > **Objetivo:** Que el usuario pueda hacer un simulacro del examen CCSE conversando con Lexia, como una ruta más del orquestador, sin perder el intento si cambia de tema y sin que el LLM decida qué respuesta es correcta.
@@ -151,7 +151,7 @@ Rama: `spec-03-ccse-en-el-chat`. Cada paso es un commit que deja typecheck y tes
 
 ## Criterios de aceptación
 
-- [ ] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI.
+- [x] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI.
 - [x] Generar un simulacro guarda una fila por pregunta en `ccse_attempt_questions`, con `position` de 0 a N-1.
 - [x] `submit` con preguntas repetidas o ajenas al intento devuelve 400, y sobre un intento cerrado devuelve 409.
 - [x] El puntaje se calcula sobre `ccse_attempts.maxScore`, no sobre el número de respuestas enviadas.
