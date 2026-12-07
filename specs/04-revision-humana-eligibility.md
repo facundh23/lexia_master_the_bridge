@@ -122,6 +122,7 @@ Gana el plazo más corto que corresponda:
 - Sin fecha (`isEligible === undefined` por falta de datos) no hay `reviewReason` ni `followUpQuestion`: el agente ya está pidiendo la fecha.
 - Matrimonio y viudedad no van a revisión: sus requisitos son declarativos y ya quedan en la nota.
 - Los textos de `followUpQuestion` y `reviewReason` los escribe el código, no el LLM.
+- `followUpQuestion` enumera los supuestos con viñetas, no con letras (cambio durante la implementación). Con un simulacro CCSE abierto, una respuesta como "la d" iría a la ruta `ccse` y el atajo determinista la registraría como respuesta del examen.
 
 ### Tool y prompt
 

@@ -70,3 +70,21 @@ describe('triageQuery — ruta ccse', () => {
     expect(systemPrompt()).toMatch(/"¿Qué es el CCSE\?"[^\n]*normativa/);
   });
 });
+
+describe('triageQuery — respuesta a la pregunta de seguimiento de eligibility', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    invoke.mockResolvedValue({ route: 'eligibility', subQuery: 'no, ninguno' });
+  });
+
+  it('el prompt manda a eligibility la respuesta a los supuestos del art. 22.2', async () => {
+    await triageQuery({ ...baseInput, content: 'no, ninguno' });
+    expect(systemPrompt()).toMatch(/supuestos del art\. 22\.2[^\n]*→ eligibility/);
+  });
+
+  it('el prompt incluye ejemplos de respuestas cortas', async () => {
+    await triageQuery({ ...baseInput, content: 'no, ninguno' });
+    expect(systemPrompt()).toContain('"no, ninguno"');
+    expect(systemPrompt()).toContain('"sí, estoy casado con una española"');
+  });
+});

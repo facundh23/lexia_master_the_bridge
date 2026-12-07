@@ -38,6 +38,9 @@ const TRIAGE_SYSTEM_PROMPT = `Eres el enrutador de Lexia. Clasifica la consulta 
 - Si el usuario tiene un simulacro abierto pero hace una pregunta legal o sobre su caso → normativa o eligibility (el simulacro queda guardado)
 - Si el último mensaje del asistente ofrecía empezar un simulacro y el usuario acepta ("sí", "vale", "otro") → ccse
 
+## Respuestas a la pregunta de seguimiento de eligibility
+- Si el último mensaje del asistente preguntaba si se da alguno de los supuestos del art. 22.2 (nacimiento en España, matrimonio o viudedad con español/a, tutela, abuelos españoles, origen sefardí…) y el usuario responde, aunque sea corto ("no, ninguno", "sí, estoy casado con una española", "mi abuelo era español") → eligibility
+
 Devuelve la clasificación y la consulta refinada preservando el idioma del usuario.`;
 
 function ccseState(hasActiveCcseAttempt: boolean | undefined): string {

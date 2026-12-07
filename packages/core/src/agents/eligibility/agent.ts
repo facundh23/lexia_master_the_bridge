@@ -3,7 +3,7 @@ import { ChatAnthropic } from '@langchain/anthropic';
 import { HumanMessage, AIMessage, SystemMessage } from '@langchain/core/messages';
 import { tool } from '@langchain/core/tools';
 import { z } from 'zod';
-import { computeEligibility } from './tool.js';
+import { computeEligibility, SPECIAL_CIRCUMSTANCES, type SpecialCircumstance } from './tool.js';
 import { ELIGIBILITY_SYSTEM_PROMPT } from './prompt.js';
 import { sanitizeHistory } from '../../guardrails/input/sanitizeHistory.js';
 import { logAgentAction } from '../../nhi/auditLogger.js';
@@ -44,28 +44,51 @@ const eligibilityTool = tool(
     countryOrigin,
     arrivalDate,
     residenceStatus,
+    specialCircumstance,
   }: {
     countryOrigin?: string;
     arrivalDate?: string;
     residenceStatus?: string;
+    specialCircumstance?: SpecialCircumstance;
   }) => {
-    const result = computeEligibility({ countryOrigin, arrivalDate, residenceStatus });
+    const result = computeEligibility({
+      countryOrigin,
+      arrivalDate,
+      residenceStatus,
+      specialCircumstance,
+    });
     return JSON.stringify(result, null, 2);
   },
   {
     name: 'compute_eligibility',
     description:
-      'Calcula si el usuario cumple el requisito de tiempo de residencia para la nacionalidad española y cuánto tiempo le falta. Devuelve años requeridos, transcurridos, restantes y base legal.',
+      'Calcula si el usuario cumple el requisito de tiempo de residencia para la nacionalidad española (art. 22 CC). Devuelve el plazo, la fecha en que se cumple (eligibleFrom), la base legal y, si hace falta, una pregunta de seguimiento (followUpQuestion) o un motivo de revisión (reviewReason).',
     schema: z.object({
       countryOrigin: z.string().optional().describe('País de origen del usuario'),
       arrivalDate: z
         .string()
         .optional()
-        .describe('Fecha de llegada a España en formato YYYY-MM-DD'),
+        .describe(
+          'Fecha de inicio de la residencia legal en España (primera autorización de residencia), en formato YYYY-MM-DD. No es la fecha de llegada.',
+        ),
       residenceStatus: z
         .string()
         .optional()
-        .describe('Estado: legal, irregular, refugiado, apatrida'),
+        .describe('Situación actual: legal, irregular, refugiado o apatrida'),
+      specialCircumstance: z
+        .enum(SPECIAL_CIRCUMSTANCES)
+        .optional()
+        .describe(
+          'Circunstancia que reduce el plazo. Rellénala SOLO si el usuario la dijo explícitamente; si no se sabe, omítela. ' +
+            'born_in_spain: nació en España (22.2.a). ' +
+            'option_not_exercised: no ejercitó a tiempo la facultad de optar (22.2.b). ' +
+            'spanish_guardianship: estuvo dos años seguidos bajo tutela, curatela, guarda o acogimiento español (22.2.c). ' +
+            'married_to_spaniard: lleva al menos un año casado/a con español/a, sin separación (22.2.d). ' +
+            'widow_of_spaniard: viudo/a de español/a sin separación al fallecer (22.2.e). ' +
+            'spanish_ancestry: nació fuera de España de padre, madre, abuelo o abuela originariamente españoles (22.2.f). ' +
+            'sephardic_origin: origen sefardí (22.1, 2 años). ' +
+            'none: el usuario dijo que no se da ninguna.',
+        ),
     }),
   },
 );
@@ -101,7 +124,7 @@ export async function runEligibilityAgent(
   });
 
   const caseContext = input.caseData
-    ? `\n\nDatos del expediente del usuario: país de origen: ${input.caseData.countryOrigin ?? 'no especificado'}, fecha de llegada a España: ${input.caseData.arrivalDate ?? 'no especificada'}, estado de residencia: ${input.caseData.residenceStatus ?? 'no especificado'}${input.caseData.hasChildren ? ', tiene hijos menores de edad.' : '.'}`
+    ? `\n\nDatos del expediente del usuario: país de origen: ${input.caseData.countryOrigin ?? 'no especificado'}, fecha de llegada a España (no necesariamente el inicio de la residencia legal): ${input.caseData.arrivalDate ?? 'no especificada'}, estado de residencia: ${input.caseData.residenceStatus ?? 'no especificado'}${input.caseData.hasChildren ? ', tiene hijos menores de edad.' : '.'}`
     : '';
 
   const safeHistory = sanitizeHistory(input.conversationHistory);

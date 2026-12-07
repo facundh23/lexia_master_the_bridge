@@ -43,6 +43,10 @@ export interface EligibilityResult {
   specialCase: 'general' | 'iberoamerican' | 'sephardic' | 'refugee' | 'one_year';
   legalBasis: string;
   notes: string[];
+  /** Pregunta fija que el agente debe hacer, tal cual, para completar el cálculo. */
+  followUpQuestion?: string;
+  /** Presente si el resultado puede estar mal y conviene que lo revise una persona. */
+  reviewReason?: string;
 }
 
 const ONE_YEAR_BASIS: Record<Exclude<SpecialCircumstance, 'sephardic_origin' | 'none'>, string> = {
@@ -99,6 +103,44 @@ const TWO_YEAR_COUNTRIES = new Set(
 
 const REFUGEE_STATUSES = new Set(['refugiado', 'refugiada', 'refugee']);
 const STATELESS_STATUSES = new Set(['apatrida', 'apatridia', 'stateless']);
+
+/** Fragmentos que indican residencia irregular en el texto libre de `residenceStatus`. */
+const IRREGULAR_MARKERS = [
+  'irregular',
+  'sin papeles',
+  'sin autorizacion',
+  'sin permiso',
+  'sin documentos',
+  'indocumentad',
+  'ilegal',
+];
+
+/** Supuestos del 22.2 con requisitos que el cálculo no puede comprobar. */
+const REVIEW_CIRCUMSTANCES = new Set<SpecialCircumstance>([
+  'option_not_exercised',
+  'spanish_guardianship',
+  'spanish_ancestry',
+]);
+
+export const ABSENCES_NOTE =
+  'Las ausencias prolongadas o no justificadas pueden romper la continuidad de la residencia. El Código Civil no fija un límite: se valora caso por caso.';
+
+export const IRREGULAR_REVIEW_REASON =
+  'La residencia irregular no computa para el plazo de la nacionalidad (art. 22.3 CC). Hay vías de regularización que conviene revisar con un profesional.';
+
+export const COMPLEX_CIRCUMSTANCE_REVIEW_REASON =
+  'Este supuesto del art. 22.2 CC tiene requisitos que el cálculo no puede comprobar (plazos de la opción, guarda durante dos años seguidos u origen español de los ascendientes).';
+
+export const FOLLOW_UP_QUESTION =
+  'Antes de dar el plazo por definitivo: ¿se da en tu caso alguna de estas situaciones?\n' +
+  '- Naciste en España.\n' +
+  '- No ejerciste a tiempo el derecho de opción a la nacionalidad española.\n' +
+  '- Estuviste dos años seguidos bajo tutela, curatela, guarda o acogimiento de un ciudadano o una institución españoles.\n' +
+  '- Llevas al menos un año casado/a con un/a español/a, sin separación legal ni de hecho.\n' +
+  '- Eres viudo/a de un/a español/a y no estabais separados.\n' +
+  '- Naciste fuera de España y tu padre, madre, abuelo o abuela eran originariamente españoles.\n' +
+  '- Eres de origen sefardí.\n' +
+  'Si se da alguna de las seis primeras, el plazo es de 1 año (art. 22.2 CC). Si eres de origen sefardí, es de 2 años (art. 22.1 CC). Cuéntame cuál, con tus palabras.';
 
 /** Fecha de hoy (YYYY-MM-DD) en Madrid: el plazo se cuenta en días españoles, no en UTC. */
 function todayInMadrid(now: Date): string {
@@ -159,7 +201,7 @@ export function computeEligibility(input: EligibilityInput): EligibilityResult {
   const notes: string[] = [
     'La residencia debe ser legal, continuada e inmediatamente anterior a la petición (Art. 22.3 CC).',
     'Se requiere buena conducta cívica y suficiente grado de integración en la sociedad española (Art. 22.4 CC).',
-    'Ausencias superiores a 6 meses por año pueden interrumpir la continuidad del cómputo.',
+    ABSENCES_NOTE,
   ];
 
   // Gana el plazo más corto que corresponda.
@@ -204,8 +246,16 @@ export function computeEligibility(input: EligibilityInput): EligibilityResult {
   let yearsRemaining: number | undefined;
   let isEligible: boolean | undefined;
   let eligibleFrom: string | undefined;
+  let followUpQuestion: string | undefined;
+  let reviewReason: string | undefined;
 
-  if (input.arrivalDate) {
+  const isIrregular = IRREGULAR_MARKERS.some((marker) => status.includes(marker));
+
+  if (isIrregular) {
+    // No se sabe cuántos años de residencia legal hay: mostrar los años desde la llegada engañaría.
+    reviewReason = IRREGULAR_REVIEW_REASON;
+    notes.push(IRREGULAR_REVIEW_REASON);
+  } else if (input.arrivalDate) {
     const start = parseDate(input.arrivalDate);
     const today = parseDate(todayInMadrid(input.now ?? new Date()))!;
     const isFuture = start !== undefined && formatDate(start) > formatDate(today);
@@ -220,7 +270,16 @@ export function computeEligibility(input: EligibilityInput): EligibilityResult {
       // Si se cumple, quedan 0 aunque falte un día para el año completo (29 de febrero → 28).
       yearsElapsed = Math.max(fullYearsBetween(start, today), isEligible ? yearsRequired : 0);
       yearsRemaining = isEligible ? 0 : Math.max(1, yearsRequired - yearsElapsed);
+
+      // Con 1 año o más, un supuesto del 22.2 que no se conoce podría cambiar el "no".
+      if (!isEligible && yearsElapsed >= 1 && circumstance === undefined) {
+        followUpQuestion = FOLLOW_UP_QUESTION;
+      }
     }
+  }
+
+  if (!reviewReason && circumstance && REVIEW_CIRCUMSTANCES.has(circumstance)) {
+    reviewReason = COMPLEX_CIRCUMSTANCE_REVIEW_REASON;
   }
 
   return {
@@ -232,5 +291,7 @@ export function computeEligibility(input: EligibilityInput): EligibilityResult {
     specialCase,
     legalBasis,
     notes,
+    ...(followUpQuestion && { followUpQuestion }),
+    ...(reviewReason && { reviewReason }),
   };
 }
