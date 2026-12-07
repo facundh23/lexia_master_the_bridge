@@ -177,6 +177,75 @@ describe('runOrchestrator', () => {
   });
 });
 
+describe('runOrchestrator — resultado de eligibility', () => {
+  const FIRST = {
+    specialCase: 'general',
+    legalBasis: 'Art. 22.1 CC',
+    reviewReason: 'primero',
+  } as any;
+  const RETRY = {
+    specialCase: 'one_year',
+    legalBasis: 'Art. 22.2.d CC',
+    reviewReason: 'reintento',
+  } as any;
+
+  beforeEach(() => vi.clearAllMocks());
+
+  function routeToEligibility() {
+    vi.mocked(triageQuery).mockResolvedValueOnce({ route: 'eligibility', subQuery: '¿ya puedo?' });
+  }
+
+  it('si el primer intento pasa el validator, propaga su resultado', async () => {
+    routeToEligibility();
+    vi.mocked(runEligibilityAgent).mockResolvedValueOnce({
+      response: 'Ya cumples (Art. 22.1 CC).',
+      citations: ['Art. 22.1 CC'],
+      eligibility: FIRST,
+    });
+    vi.mocked(runValidatorAgent).mockResolvedValueOnce({ valid: true, reason: 'ok' });
+
+    const result = await runOrchestrator(baseOrchestratorInput);
+    expect(result.eligibility).toBe(FIRST);
+  });
+
+  it('si pasa el reintento, propaga el resultado del reintento y no el del primero', async () => {
+    routeToEligibility();
+    vi.mocked(runEligibilityAgent)
+      .mockResolvedValueOnce({ response: 'Ya cumples.', citations: [], eligibility: FIRST })
+      .mockResolvedValueOnce({
+        response: 'Ya cumples (Art. 22.2.d CC).',
+        citations: ['Art. 22.2.d CC'],
+        eligibility: RETRY,
+      });
+    vi.mocked(runValidatorAgent)
+      .mockResolvedValueOnce({ valid: false, reason: 'sin cita' })
+      .mockResolvedValueOnce({ valid: true, reason: 'ok' });
+
+    const result = await runOrchestrator(baseOrchestratorInput);
+    expect(result.eligibility).toBe(RETRY);
+  });
+
+  it('si fallan los dos intentos, no propaga nada: el usuario no vio el cálculo', async () => {
+    routeToEligibility();
+    vi.mocked(runEligibilityAgent)
+      .mockResolvedValueOnce({ response: 'Ya cumples.', citations: [], eligibility: FIRST })
+      .mockResolvedValueOnce({ response: 'Ya cumples.', citations: [], eligibility: RETRY });
+    vi.mocked(runValidatorAgent)
+      .mockResolvedValueOnce({ valid: false, reason: 'sin cita' })
+      .mockResolvedValueOnce({ valid: false, reason: 'sigue sin cita' });
+
+    const result = await runOrchestrator(baseOrchestratorInput);
+    expect(result.response).toContain('No puedo proporcionar esa información');
+    expect(result.eligibility).toBeUndefined();
+  });
+
+  it('las otras rutas no traen resultado de eligibility', async () => {
+    vi.mocked(triageQuery).mockResolvedValueOnce({ route: 'normativa', subQuery: '¿qué es?' });
+    const result = await runOrchestrator(baseOrchestratorInput);
+    expect(result.eligibility).toBeUndefined();
+  });
+});
+
 // Junto con el test de lexiaCore que verifica que onToken solo recibe el resultado final del
 // orquestador, esto garantiza que un texto rechazado por el validator nunca llega al usuario
 describe('runOrchestrator — el texto rechazado nunca sale', () => {

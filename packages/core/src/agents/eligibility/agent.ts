@@ -3,7 +3,12 @@ import { ChatAnthropic } from '@langchain/anthropic';
 import { HumanMessage, AIMessage, SystemMessage } from '@langchain/core/messages';
 import { tool } from '@langchain/core/tools';
 import { z } from 'zod';
-import { computeEligibility, SPECIAL_CIRCUMSTANCES, type SpecialCircumstance } from './tool.js';
+import {
+  computeEligibility,
+  SPECIAL_CIRCUMSTANCES,
+  type EligibilityResult,
+  type SpecialCircumstance,
+} from './tool.js';
 import { ELIGIBILITY_SYSTEM_PROMPT } from './prompt.js';
 import { sanitizeHistory } from '../../guardrails/input/sanitizeHistory.js';
 import { logAgentAction } from '../../nhi/auditLogger.js';
@@ -37,6 +42,35 @@ export interface EligibilityAgentInput {
 export interface EligibilityAgentResult {
   response: string;
   citations: string[];
+  /** Resultado de la última llamada a compute_eligibility de este turno, si la hubo. */
+  eligibility?: EligibilityResult;
+}
+
+const FALLBACK_CITATION = 'Art. 22.1 del Código Civil';
+
+/**
+ * Última salida de compute_eligibility entre los mensajes nuevos del turno (los posteriores a la
+ * entrada), igual que collectToolOutputs en el agente CCSE. Una salida que no es JSON se ignora.
+ */
+function lastEligibilityOutput(messages: any[], inputCount: number): EligibilityResult | undefined {
+  let last: EligibilityResult | undefined;
+  for (const m of messages.slice(inputCount)) {
+    if (m?.name !== 'compute_eligibility' || typeof m?.tool_call_id !== 'string') continue;
+    try {
+      const output = JSON.parse(extractTextContent(m.content));
+      if (output && typeof output === 'object' && typeof output.legalBasis === 'string') {
+        last = output as EligibilityResult;
+      }
+    } catch {
+      // Sin JSON no hay resultado que propagar.
+    }
+  }
+  return last;
+}
+
+/** "Art. 22.2.d CC — casado/a…" → "Art. 22.2.d CC". */
+function citationFrom(legalBasis: string): string {
+  return legalBasis.split(' — ')[0]!.trim();
 }
 
 const eligibilityTool = tool(
@@ -158,8 +192,11 @@ export async function runEligibilityAgent(
     details: { thinkingBudget },
   });
 
+  const eligibility = lastEligibilityOutput(result.messages, messages.length);
+
   return {
     response,
-    citations: ['Art. 22.1 del Código Civil'],
+    citations: [eligibility ? citationFrom(eligibility.legalBasis) : FALLBACK_CITATION],
+    ...(eligibility && { eligibility }),
   };
 }

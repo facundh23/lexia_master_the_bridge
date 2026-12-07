@@ -214,3 +214,70 @@ describe('ELIGIBILITY_SYSTEM_PROMPT', () => {
     expect(ELIGIBILITY_SYSTEM_PROMPT).not.toMatch(/apátridas?[^.\n]*5 años/i);
   });
 });
+
+describe('runEligibilityAgent — resultado estructurado', () => {
+  const MARRIED = computeEligibility({
+    countryOrigin: 'marruecos',
+    arrivalDate: '2020-01-01',
+    specialCircumstance: 'married_to_spaniard',
+  });
+  const GENERAL = computeEligibility({ countryOrigin: 'marruecos', arrivalDate: '2020-01-01' });
+
+  function toolCall(id: string) {
+    return { content: '', tool_calls: [{ id, name: 'compute_eligibility', args: {} }] };
+  }
+  function toolMessage(id: string, output: unknown) {
+    return {
+      content: typeof output === 'string' ? output : JSON.stringify(output),
+      name: 'compute_eligibility',
+      tool_call_id: id,
+    };
+  }
+
+  /** El siguiente invoke del agente devuelve los mensajes de entrada más `extra`. */
+  function nextAgentRun(extra: unknown[]) {
+    const agent = (createReactAgent as any)();
+    agent.invoke.mockImplementationOnce(async ({ messages }: { messages: unknown[] }) => ({
+      messages: [...messages, ...extra, { content: 'Respuesta final (Art. 22.2.d CC).' }],
+    }));
+  }
+
+  it('expone el resultado de compute_eligibility y cita su base legal', async () => {
+    nextAgentRun([toolCall('t1'), toolMessage('t1', MARRIED)]);
+    const result = await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    expect(result.eligibility).toEqual(MARRIED);
+    expect(result.citations).toEqual(['Art. 22.2.d CC']);
+  });
+
+  it('con dos llamadas, se queda con la última', async () => {
+    nextAgentRun([
+      toolCall('t1'),
+      toolMessage('t1', GENERAL),
+      toolCall('t2'),
+      toolMessage('t2', MARRIED),
+    ]);
+    const result = await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    expect(result.eligibility?.specialCase).toBe('one_year');
+  });
+
+  it('ignora los mensajes de tool anteriores a la entrada de este turno', async () => {
+    const agent = (createReactAgent as any)();
+    agent.invoke.mockImplementationOnce(async ({ messages }: { messages: unknown[] }) => ({
+      messages: [toolMessage('old', MARRIED), ...messages.slice(1), { content: 'Respuesta.' }],
+    }));
+    const result = await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    expect(result.eligibility).toBeUndefined();
+  });
+
+  it('ignora una salida de tool que no es JSON', async () => {
+    nextAgentRun([toolCall('t1'), toolMessage('t1', 'Error: fecha inválida')]);
+    const result = await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    expect(result.eligibility).toBeUndefined();
+    expect(result.citations).toEqual(['Art. 22.1 del Código Civil']);
+  });
+
+  it('sin llamada a la tool, eligibility es undefined', async () => {
+    const result = await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    expect(result.eligibility).toBeUndefined();
+  });
+});

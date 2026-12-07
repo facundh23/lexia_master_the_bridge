@@ -1,3 +1,5 @@
+import type { EligibilityResult } from '../eligibility/tool.js';
+
 export type Route = 'normativa' | 'eligibility' | 'ccse' | 'out_of_scope';
 
 export interface CaseData {
@@ -21,6 +23,8 @@ export interface OrchestratorOutput {
   response: string;
   citations: string[];
   route: Route;
+  /** Solo en la ruta eligibility, y solo si se muestra la respuesta que produjo este cálculo. */
+  eligibility?: EligibilityResult;
 }
 
 export type StreamStatus =
