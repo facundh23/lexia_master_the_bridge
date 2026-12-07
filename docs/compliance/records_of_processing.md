@@ -52,6 +52,18 @@
 | Plazo de supresión  | 1 año                                                          |
 | Medidas técnicas    | Append-only en DB, acceso restringido a admin                  |
 
+### 5. Revisión humana de cálculos de elegibilidad (SPEC 04, 2026-12-07)
+
+| Campo                   | Detalle                                                                                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalidad               | Que una persona revise un cálculo de elegibilidad que puede estar mal (residencia irregular, supuestos del art. 22.2 CC no comprobables) |
+| Base jurídica           | Interés legítimo (Art. 6.1.f RGPD); ponderación en la DPIA                                                                               |
+| Categorías de datos     | Solicitud (usuario, conversación, motivo, estado, fechas) y la conversación completa, que puede contener PII sin redactar                |
+| Categorías de afectados | Usuarios autenticados que consultan su elegibilidad                                                                                      |
+| Destinatarios           | Personal de Lexia con rol admin. No se comparte con terceros ni con profesionales externos                                               |
+| Plazo de supresión      | Hasta eliminación de la cuenta (borrado en cascada)                                                                                      |
+| Medidas técnicas        | Acceso solo por solicitud, audit log de cada lectura y cambio de estado, rol admin restringido                                           |
+
 ## DPIA requerida?
 
 Sí — el tratamiento de datos migratorios y potenciales datos especiales (Art. 9 RGPD)

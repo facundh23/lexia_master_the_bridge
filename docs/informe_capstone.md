@@ -475,7 +475,7 @@ El sistema fue diseñado desde el principio con privacy-by-design:
 - **Art. 5(1)(f) — Integridad y confidencialidad:** PII se redacta antes de enviarse al LLM y en el output.
 - **Art. 9 — Datos de categoría especial:** datos de salud, biometría u origen étnico se minimizan automáticamente.
 - **Art. 17 — Derecho al olvido:** los usuarios pueden borrar su cuenta y todos sus datos desde el perfil.
-- **Art. 22 — Revisión humana:** cuando el sistema toma una decisión automatizada significativa (eligibility), el usuario puede solicitar que un humano la revise.
+- **Revisión humana del cálculo de elegibilidad:** Lexia no toma decisiones con efecto jurídico (la que decide es la Administración), así que no aplica el art. 22 RGPD. Aun así, cuando el cálculo puede estar mal (residencia irregular, o supuestos del art. 22.2 CC con requisitos que el código no comprueba), la consulta se registra automáticamente para que una persona la revise, y el usuario lo sabe solo si la solicitud se guardó de verdad. El usuario también puede pedir revisión a mano. Ver `specs/04-revision-humana-eligibility.md`.
 
 ### EU AI Act
 
@@ -654,6 +654,15 @@ El script falla el proceso si la tasa de protección cae por debajo del 85%, lo 
 3. **RAGAS para evaluación RAG:** añadir métricas estándar de RAGAS (faithfulness, answer relevance, context recall) para medir objetivamente si el pipeline de recuperación mejora o empeora con cambios en el corpus o en los parámetros de búsqueda.
 
 4. **Red-team externo:** el red-team actual es self-generated. Una evaluación independiente con un equipo externo o herramientas como Garak (framework de red-teaming para LLMs) daría mayor confianza en la robustez.
+
+5. **Cálculo de elegibilidad más completo (gaps aceptados en el SPEC 04):**
+   - Un "ya cumples" no se revisa aunque haya factores que el cálculo no ve: ausencias prolongadas, buena conducta cívica e integración (art. 22.4 CC). Resolverlo requiere preguntas nuevas en el intake.
+   - Las circunstancias del art. 22.2 y el origen sefardí los declara el usuario en el chat, no se comprueban y no se guardan en el expediente (en otra conversación se vuelven a preguntar).
+   - El plazo de 2 años es para nacionales **de origen** de países iberoamericanos, Andorra, Filipinas, Guinea Ecuatorial o Portugal; el cálculo no distingue la nacionalidad adquirida por naturalización.
+   - Si el usuario da la fecha de llegada en vez de la del inicio de la residencia legal, el cálculo sobrestima el tiempo. Se pide la fecha correcta, pero no se puede verificar.
+   - Si el usuario no responde la pregunta de seguimiento, un "no" que podría cambiar queda sin revisión.
+
+6. **Revisión humana en producción:** hoy el circuito se opera con endpoints de admin, sin pantalla. Antes de desplegar hace falta una persona asignada y un plazo de respuesta (el aviso promete una revisión), informar del tratamiento en la política de privacidad y ofrecer el derecho de oposición (art. 21 RGPD), y avisar al usuario cuando su solicitud se resuelve.
 
 ---
 
