@@ -230,7 +230,7 @@ Rama: `spec-04-revision-humana-eligibility`. Cada paso es un commit que deja typ
 
 ## Criterios de aceptación
 
-- [ ] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI.
+- [x] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI (PR #6).
 - [x] Cada supuesto de 22.2 da un plazo de 1 año con su letra en `legalBasis`; `sephardic_origin` da 2 años; un apátrida da 10 y un refugiado 5.
 - [x] `eligibleFrom` es la fecha de inicio más los años requeridos; un día antes `isEligible` es `false` y ese día es `true`.
 - [x] Una fecha futura o inválida no produce años negativos: se trata como sin fecha y añade una nota.
