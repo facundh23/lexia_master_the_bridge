@@ -32,6 +32,13 @@ vi.mock('../../src/agents/eligibility/agent.js', () => ({
   }),
 }));
 
+vi.mock('../../src/agents/ccse/chatAgent.js', () => ({
+  runCcseAgent: vi.fn().mockResolvedValue({
+    response: '**Pregunta 1 de 25:** ¿En qué año se aprobó la Constitución?',
+    citations: [],
+  }),
+}));
+
 vi.mock('../../src/agents/validator/index.js', () => ({
   runValidatorAgent: vi.fn().mockResolvedValue({ valid: true, reason: 'mocked' }),
 }));
@@ -40,6 +47,7 @@ import { triageQuery } from '../../src/agents/orchestrator/triage.js';
 import { runNormativaAgent } from '../../src/agents/normativa/agent.js';
 import { runEligibilityAgent } from '../../src/agents/eligibility/agent.js';
 import { runValidatorAgent } from '../../src/agents/validator/index.js';
+import { runCcseAgent } from '../../src/agents/ccse/chatAgent.js';
 import { runOrchestrator } from '../../src/agents/orchestrator/graph.js';
 
 describe('triageQuery', () => {
@@ -240,5 +248,50 @@ describe('runOrchestrator — onStatus', () => {
   it('funciona sin hooks', async () => {
     const result = await runOrchestrator(baseOrchestratorInput);
     expect(result.route).toBe('normativa');
+  });
+});
+
+describe('runOrchestrator — ruta ccse', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const history = [{ role: 'assistant' as const, content: '**Pregunta 3 de 25:** …' }];
+
+  it('llama al agente CCSE con el mensaje original del usuario, no con el subQuery', async () => {
+    vi.mocked(triageQuery).mockResolvedValueOnce({
+      route: 'ccse',
+      subQuery: 'El usuario elige la opción b',
+    });
+
+    const result = await runOrchestrator({
+      ...baseOrchestratorInput,
+      content: 'b',
+      conversationHistory: history,
+    });
+
+    expect(runCcseAgent).toHaveBeenCalledWith({
+      content: 'b',
+      userId: baseOrchestratorInput.userId,
+      conversationHistory: history,
+    });
+    expect(result).toEqual({
+      response: '**Pregunta 1 de 25:** ¿En qué año se aprobó la Constitución?',
+      citations: [],
+      route: 'ccse',
+    });
+  });
+
+  it('no pasa por el validator ni por los agentes legales', async () => {
+    vi.mocked(triageQuery).mockResolvedValueOnce({ route: 'ccse', subQuery: 'b' });
+    await runOrchestrator(baseOrchestratorInput);
+    expect(runValidatorAgent).not.toHaveBeenCalled();
+    expect(runNormativaAgent).not.toHaveBeenCalled();
+    expect(runEligibilityAgent).not.toHaveBeenCalled();
+  });
+
+  it('onStatus: analyzing → practicing', async () => {
+    vi.mocked(triageQuery).mockResolvedValueOnce({ route: 'ccse', subQuery: 'b' });
+    const stages: string[] = [];
+    await runOrchestrator(baseOrchestratorInput, { onStatus: (s) => stages.push(s) });
+    expect(stages).toEqual(['analyzing', 'practicing']);
   });
 });

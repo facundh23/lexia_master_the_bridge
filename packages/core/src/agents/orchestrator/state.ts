@@ -23,7 +23,13 @@ export interface OrchestratorOutput {
   route: Route;
 }
 
-export type StreamStatus = 'analyzing' | 'searching' | 'evaluating' | 'validating' | 'retrying';
+export type StreamStatus =
+  | 'analyzing'
+  | 'searching'
+  | 'evaluating'
+  | 'validating'
+  | 'retrying'
+  | 'practicing';
 
 export interface OrchestratorHooks {
   onStatus?: (status: StreamStatus) => void;

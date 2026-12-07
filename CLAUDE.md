@@ -18,10 +18,10 @@ Full design: `docs/superpowers/specs/2026-05-01-lexia-design.md`. ADRs: `docs/ad
 
 - **Pipeline**: `packages/core/src/lexiaCore.ts`. Order: budget → crisis → `guardrails/input` → orchestrator → `guardrails/output`.
 - **Orchestrator**: `agents/orchestrator/graph.ts`.
-  - Triage routes to `normativa`, `eligibility` or `out_of_scope`.
-  - Every answer passes through `agents/validator`, with one retry; if that fails, the response is `VALIDATOR_REJECTION_RESPONSE`. Fail-secure: never show unvalidated text.
-  - ⚠️ The validator picks its prompt with a ternary, so any new route must be handled there.
-- **CCSE** (`agents/ccse`): reachable only through `/api/ccse/*`, not through the chat.
+  - Triage routes to `normativa`, `eligibility`, `ccse` or `out_of_scope`. `lexiaCore` passes `hasActiveCcseAttempt` (read from the DB) so a bare "b" mid-quiz goes to `ccse`.
+  - `normativa` and `eligibility` answers pass through `agents/validator`, with one retry; if that fails, the response is `VALIDATOR_REJECTION_RESPONSE`. Fail-secure: never show unvalidated text.
+  - ⚠️ The validator picks its prompt with an exhaustive `switch` on `Route` and throws on an unknown route, so any new route must be handled there.
+- **CCSE** (`agents/ccse`): two entry points. The `/quiz` page uses `/api/ccse/*`; the chat uses `chatAgent.ts` (`ccse` route, no validator). In the chat, `responseGuard.ts` replaces any correction, question, progress or result that was not copied from a tool output or the DB state.
 - **NHI**: `logAgentAction` rejects scopes not declared in `nhi/agentIdentities.ts`.
 - **SSE**: `apps/api/src/routes/messages.ts`, consumed by `apps/web/app/(app)/chat/page.tsx`. `replace` exists because crisis handling and the output pipeline change the text after the orchestrator.
 - **Security and compliance**:

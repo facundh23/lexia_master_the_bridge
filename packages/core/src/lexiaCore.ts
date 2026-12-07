@@ -9,6 +9,7 @@ import type { BlockReason } from './guardrails/input/index.js';
 import type { CaseData, Route, StreamStatus } from './agents/orchestrator/state.js';
 import { createDb } from '@lexia/db';
 import { checkBudget, recordUsage } from './budget/tokenBudget.js';
+import { getActiveCcseAttempt } from './agents/ccse/agent.js';
 
 let _coreDb: ReturnType<typeof createDb> | null = null;
 function getCoreDb() {
@@ -26,6 +27,20 @@ const CANNED_RESPONSES: Record<BlockReason, string> = {
   budget_exceeded:
     'Has alcanzado el límite gratuito de consultas para este mes (50.000 tokens). Tu cuota se restablecerá el primer día del próximo mes.\n\n---\nℹ️ *Lexia es un asistente informativo. NO sustituye el asesoramiento jurídico de un abogado o gestor habilitado.*',
 };
+
+/**
+ * Dato de la base para el triage: ¿el usuario tiene un simulacro CCSE con preguntas pendientes?
+ * Si la consulta falla se asume que no: el flag solo orienta el enrutado y no debe tumbar el chat.
+ */
+async function hasActiveCcseAttempt(userId: string): Promise<boolean> {
+  try {
+    const active = await getActiveCcseAttempt(userId);
+    return active?.nextQuestion != null;
+  } catch (err) {
+    console.error('[lexiaCore] getActiveCcseAttempt error:', String(err));
+    return false;
+  }
+}
 
 export interface LexiaCoreInput {
   content: string;
@@ -98,6 +113,7 @@ export async function runLexiaCoreStream(
       userId: input.userId,
       vertical: input.vertical,
       caseData: input.caseData,
+      hasActiveCcseAttempt: await hasActiveCcseAttempt(input.userId),
     },
     { onStatus },
   );
@@ -195,6 +211,7 @@ export async function runLexiaCore(input: LexiaCoreInput): Promise<LexiaCoreResu
     userId: input.userId,
     vertical: input.vertical,
     caseData: input.caseData,
+    hasActiveCcseAttempt: await hasActiveCcseAttempt(input.userId),
   });
   orchSpan.end({
     route: orchestratorResult.route,
