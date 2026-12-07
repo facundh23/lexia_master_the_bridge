@@ -12,6 +12,7 @@ import {
   type CcseQuestionView,
 } from './agent.js';
 import { CCSE_SYSTEM_PROMPT } from './prompt.js';
+import { buildCcseFallback, checkCcseResponse, type CcseToolOutput } from './responseGuard.js';
 import { sanitizeHistory } from '../../guardrails/input/sanitizeHistory.js';
 import { logAgentAction } from '../../nhi/auditLogger.js';
 import { AGENT_IDENTITIES } from '../../nhi/agentIdentities.js';
@@ -46,6 +47,12 @@ export function formatCcseProgress(answered: number, total: number, correct: num
   const preguntas = answered === 1 ? 'pregunta respondida' : 'preguntas respondidas';
   const correctas = correct === 1 ? 'correcta' : 'correctas';
   return `Llevas ${answered} de ${total} ${preguntas} (${correct} ${correctas}).`;
+}
+
+/** Texto fijo del resultado final: el guard comprueba que el agente lo copie tal cual. */
+export function formatCcseResult(score: number, maxScore: number, passed: boolean): string {
+  const percent = Math.round((score / Math.max(maxScore, 1)) * 100);
+  return `Resultado: ${score} de ${maxScore} aciertos (${percent}%). ${passed ? 'APROBADO' : 'NO APROBADO'}.`;
 }
 
 function describeState(active: ActiveCcseAttempt | null): string {
@@ -146,6 +153,11 @@ export function createCcseTools(userId: string) {
               percent: Math.round(
                 (result.finished.score / Math.max(result.finished.maxScore, 1)) * 100,
               ),
+              resultText: formatCcseResult(
+                result.finished.score,
+                result.finished.maxScore,
+                result.finished.passed,
+              ),
             }
           : null,
       });
@@ -193,6 +205,21 @@ function extractTextContent(content: unknown): string {
   return String(content);
 }
 
+/** Salidas de las tools llamadas en este turno (los mensajes nuevos tras la entrada). */
+function collectToolOutputs(messages: any[], inputCount: number): CcseToolOutput[] {
+  const outputs: CcseToolOutput[] = [];
+  for (const m of messages.slice(inputCount)) {
+    if (typeof m?.tool_call_id !== 'string' || typeof m?.name !== 'string') continue;
+    try {
+      const output = JSON.parse(extractTextContent(m.content));
+      if (output && typeof output === 'object') outputs.push({ name: m.name, output });
+    } catch {
+      // Una tool que no devolvió JSON no aporta datos permitidos.
+    }
+  }
+  return outputs;
+}
+
 export async function runCcseAgent(input: CcseChatInput): Promise<CcseChatResult> {
   const model = new ChatAnthropic({
     model: process.env.CCSE_MODEL ?? 'claude-haiku-4-5-20251001',
@@ -214,7 +241,25 @@ export async function runCcseAgent(input: CcseChatInput): Promise<CcseChatResult
   ];
 
   const result = await agent.invoke({ messages });
-  const response = extractTextContent(result.messages[result.messages.length - 1]?.content);
+  const draft = extractTextContent(result.messages[result.messages.length - 1]?.content);
+
+  // Fail-secure: si el texto trae datos del simulacro que no salen de una tool o del estado,
+  // se descarta y se responde con un texto armado en código.
+  const toolOutputs = collectToolOutputs(result.messages, messages.length);
+  const check = checkCcseResponse(draft, toolOutputs, { stateTexts: [describeState(active)] });
+  let response = draft;
+  if (!check.ok) {
+    const now = await getActiveCcseAttempt(input.userId);
+    const pending = now?.nextQuestion ? formatCcseQuestion(now.nextQuestion, now.total) : null;
+    response = buildCcseFallback(toolOutputs, pending);
+    await logAgentAction({
+      agentId: AGENT_IDENTITIES.ccse.id,
+      action: 'ccse_response_rejected',
+      userId: input.userId,
+      scopeUsed: 'read:ccse_bank',
+      details: { reason: check.reason },
+    });
+  }
 
   await logAgentAction({
     agentId: AGENT_IDENTITIES.ccse.id,

@@ -10,7 +10,7 @@ vi.mock('../../src/agents/ccse/agent.js', () => ({
 vi.mock('@langchain/langgraph/prebuilt', () => ({
   createReactAgent: vi.fn().mockReturnValue({
     invoke: vi.fn().mockResolvedValue({
-      messages: [{ content: 'Pregunta 1 de 25: ¿En qué año se aprobó la Constitución?' }],
+      messages: [{ content: 'Seguimos cuando quieras con el simulacro.' }],
     }),
   }),
 }));
@@ -22,6 +22,7 @@ vi.mock('@langchain/anthropic', () => ({
 vi.mock('../../src/nhi/auditLogger.js', () => ({ logAgentAction: vi.fn() }));
 
 import { createReactAgent } from '@langchain/langgraph/prebuilt';
+import { logAgentAction } from '../../src/nhi/auditLogger.js';
 import {
   getActiveCcseAttempt,
   startCcseAttempt,
@@ -161,7 +162,13 @@ describe('createCcseTools', () => {
     });
 
     const out = await call('answer_ccse_question', { questionNumber: 25, option: 'a' });
-    expect(out.finished).toEqual({ score: 16, maxScore: 25, percent: 64, passed: true });
+    expect(out.finished).toEqual({
+      score: 16,
+      maxScore: 25,
+      percent: 64,
+      passed: true,
+      resultText: 'Resultado: 16 de 25 aciertos (64%). APROBADO.',
+    });
     expect(out.nextDisplay).toBeNull();
     expect(out.source).toBeNull();
   });
@@ -188,7 +195,7 @@ describe('runCcseAgent', () => {
     vi.mocked(getActiveCcseAttempt).mockResolvedValue(ACTIVE);
 
     const result = await runCcseAgent({ content: 'c', userId: 'user-1', conversationHistory: [] });
-    expect(result.response).toContain('Pregunta 1 de 25');
+    expect(result.response).toBe('Seguimos cuando quieras con el simulacro.');
     expect(systemPrompt()).toContain('Pregunta 3 de 25');
     expect(systemPrompt()).toContain('a) 1975');
     expect(systemPrompt()).toContain('Llevas 2 de 25 preguntas respondidas (1 correcta).');
@@ -199,5 +206,75 @@ describe('runCcseAgent', () => {
 
     await runCcseAgent({ content: 'quiero practicar', userId: 'user-1', conversationHistory: [] });
     expect(systemPrompt()).toContain('No hay ningún simulacro abierto');
+  });
+
+  function mockAgentMessages(messages: unknown[]) {
+    vi.mocked(createReactAgent).mockReturnValueOnce({
+      invoke: vi.fn().mockResolvedValue({ messages }),
+    } as any);
+  }
+
+  const ANSWER_OUTPUT = {
+    isCorrect: true,
+    recordedAnswer: 'c) 1978',
+    correctAnswer: 'c) 1978',
+    source: null,
+    progress: { answered: 3, total: 25, correct: 2 },
+    nextDisplay: null,
+    finished: null,
+  };
+
+  it('deja pasar una corrección que sale de answer_ccse_question en este turno', async () => {
+    vi.mocked(getActiveCcseAttempt).mockResolvedValue(ACTIVE);
+    const text = '✅ ¡Correcto!\nTu respuesta: c) 1978\nRespuesta correcta: c) 1978';
+    mockAgentMessages([
+      { content: 'c' },
+      { content: '', tool_calls: [{ id: 't1', name: 'answer_ccse_question', args: {} }] },
+      { content: JSON.stringify(ANSWER_OUTPUT), name: 'answer_ccse_question', tool_call_id: 't1' },
+      { content: text },
+    ]);
+
+    const result = await runCcseAgent({ content: 'c', userId: 'user-1', conversationHistory: [] });
+    expect(result.response).toBe(text);
+  });
+
+  it('reemplaza una corrección inventada por una respuesta determinista y lo registra', async () => {
+    vi.mocked(getActiveCcseAttempt).mockResolvedValue(ACTIVE);
+    mockAgentMessages([{ content: 'c' }, { content: '✅ ¡Correcto! Muy bien.' }]);
+
+    const result = await runCcseAgent({ content: 'c', userId: 'user-1', conversationHistory: [] });
+    expect(result.response).not.toContain('✅');
+    expect(result.response).toContain('Pregunta 3 de 25');
+    expect(logAgentAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'ccse_response_rejected',
+        scopeUsed: 'read:ccse_bank',
+        details: { reason: 'correction_without_tool' },
+      }),
+    );
+  });
+
+  it('ignora las tool outputs de turnos anteriores del historial', async () => {
+    vi.mocked(getActiveCcseAttempt).mockResolvedValue(ACTIVE);
+    const text = '✅ ¡Correcto!\nTu respuesta: c) 1978\nRespuesta correcta: c) 1978';
+    // El agente recibe system + historial (2) + mensaje actual = 4 mensajes de entrada.
+    // Una tool output dentro de esos 4 no cuenta como llamada de este turno.
+    mockAgentMessages([
+      { content: 'system' },
+      { content: 'hola' },
+      { content: JSON.stringify(ANSWER_OUTPUT), name: 'answer_ccse_question', tool_call_id: 'old' },
+      { content: 'c' },
+      { content: text },
+    ]);
+
+    const result = await runCcseAgent({
+      content: 'c',
+      userId: 'user-1',
+      conversationHistory: [
+        { role: 'user', content: 'hola' },
+        { role: 'assistant', content: 'hola' },
+      ],
+    });
+    expect(result.response).not.toBe(text);
   });
 });

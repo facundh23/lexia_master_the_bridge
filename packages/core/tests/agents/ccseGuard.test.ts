@@ -1,8 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { checkCcseResponse, type CcseToolOutput } from '../../src/agents/ccse/responseGuard.js';
+import {
+  buildCcseFallback,
+  checkCcseResponse,
+  type CcseToolOutput,
+} from '../../src/agents/ccse/responseGuard.js';
 
-const Q2 = '**Pregunta 2 de 25:** ¿Cuál es la forma de gobierno de España?\n\na) A\nb) B\nc) C\nd) D';
-const Q3 = '**Pregunta 3 de 25:** ¿Cuántas comunidades autónomas tiene España?\n\na) 15\nb) 17\nc) 19\nd) 21';
+const Q2 =
+  '**Pregunta 2 de 25:** ¿Cuál es la forma de gobierno de España?\n\na) A\nb) B\nc) C\nd) D';
+const Q3 =
+  '**Pregunta 3 de 25:** ¿Cuántas comunidades autónomas tiene España?\n\na) 15\nb) 17\nc) 19\nd) 21';
 
 const answered: CcseToolOutput = {
   name: 'answer_ccse_question',
@@ -77,5 +83,105 @@ describe('checkCcseResponse', () => {
     expect(
       checkCcseResponse('¿Quieres empezar un simulacro del CCSE?', [], { stateTexts: [] }),
     ).toEqual({ ok: true });
+  });
+  it('rechaza un ✅ cuando la tool dijo que la respuesta era incorrecta', () => {
+    const response = `✅ ¡Correcto!\nTu respuesta: c) C\nRespuesta correcta: b) B\n\n${Q3}`;
+    expect(checkCcseResponse(response, [answered], { stateTexts: [] })).toEqual({
+      ok: false,
+      reason: 'correction_mismatch',
+    });
+  });
+
+  it('rechaza una opción registrada o correcta distinta de la que devolvió la tool', () => {
+    const response = `❌ Incorrecto.\n**Tu respuesta:** c) C\n**Respuesta correcta:** d) D\n\n${Q3}`;
+    expect(checkCcseResponse(response, [answered], { stateTexts: [] })).toEqual({
+      ok: false,
+      reason: 'correction_mismatch',
+    });
+  });
+
+  it('rechaza una fuente que no devolvió la tool', () => {
+    const response = `❌ Incorrecto.\nTu respuesta: c) C\nRespuesta correcta: b) B\nFuente: Wikipedia\n\n${Q3}`;
+    expect(checkCcseResponse(response, [answered], { stateTexts: [] })).toEqual({
+      ok: false,
+      reason: 'source_not_from_tool',
+    });
+  });
+
+  it('acepta la fuente exacta de la tool', () => {
+    const withSource: CcseToolOutput = {
+      name: 'answer_ccse_question',
+      output: { ...answered.output, source: 'Manual CCSE, Tarea 1' },
+    };
+    const response = `❌ Incorrecto.\nTu respuesta: c) C\nRespuesta correcta: b) B\nFuente: Manual CCSE, Tarea 1\n\n${Q3}`;
+    expect(checkCcseResponse(response, [withSource], { stateTexts: [] })).toEqual({ ok: true });
+  });
+
+  it('detecta una pregunta inventada aunque no use negrita', () => {
+    const response = 'Pregunta 3 de 25: ¿Quién inventó la fregona?\n\na) X\nb) Y';
+    expect(checkCcseResponse(response, [], { stateTexts: [Q2] })).toEqual({
+      ok: false,
+      reason: 'question_not_from_tool',
+    });
+  });
+
+  it('rechaza una pregunta con las opciones reescritas', () => {
+    const response = Q2.replace('b) B', 'b) Bé');
+    expect(checkCcseResponse(response, [], { stateTexts: [Q2] })).toEqual({
+      ok: false,
+      reason: 'question_not_from_tool',
+    });
+  });
+
+  it('rechaza un resultado final que no coincide con el resultText de la tool', () => {
+    const finished: CcseToolOutput = {
+      name: 'answer_ccse_question',
+      output: {
+        isCorrect: true,
+        recordedAnswer: 'b) B',
+        correctAnswer: 'b) B',
+        nextDisplay: null,
+        finished: { resultText: 'Resultado: 16 de 25 aciertos (64%). APROBADO.' },
+      },
+    };
+    const ok = '✅ ¡Correcto!\n\nResultado: 16 de 25 aciertos (64%). APROBADO.';
+    const fake = '✅ ¡Correcto!\n\nResultado: 20 de 25 aciertos (80%). APROBADO.';
+    expect(checkCcseResponse(ok, [finished], { stateTexts: [] })).toEqual({ ok: true });
+    expect(checkCcseResponse(fake, [finished], { stateTexts: [] })).toEqual({
+      ok: false,
+      reason: 'result_not_from_tool',
+    });
+  });
+});
+
+describe('buildCcseFallback', () => {
+  it('arma la corrección y la siguiente pregunta a partir de answer_ccse_question', () => {
+    const text = buildCcseFallback([answered], null);
+    expect(text).toContain('❌ Incorrecto');
+    expect(text).toContain('Tu respuesta: c) C');
+    expect(text).toContain('Respuesta correcta: b) B');
+    expect(text).toContain(Q3);
+    expect(checkCcseResponse(text, [answered], { stateTexts: [] })).toEqual({ ok: true });
+  });
+
+  it('muestra el progressText y pregunta si retomar cuando ya hay un intento abierto', () => {
+    const exists: CcseToolOutput = {
+      name: 'start_ccse_quiz',
+      output: {
+        error: 'ACTIVE_ATTEMPT_EXISTS',
+        progressText: 'Llevas 1 de 25 pregunta respondida (1 correcta).',
+      },
+    };
+    const text = buildCcseFallback([exists], null);
+    expect(text).toContain('Llevas 1 de 25 pregunta respondida (1 correcta).');
+    expect(text).toMatch(/retomar/i);
+  });
+
+  it('sin tools útiles, vuelve a mostrar la pregunta pendiente del estado', () => {
+    expect(buildCcseFallback([], Q2)).toContain(Q2);
+  });
+
+  it('sin tools ni intento abierto, ofrece empezar un simulacro', () => {
+    expect(buildCcseFallback([], null)).toMatch(/simulacro/);
   });
 });
