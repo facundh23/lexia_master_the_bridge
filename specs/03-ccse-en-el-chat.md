@@ -1,6 +1,6 @@
 # SPEC 03 — Simulacro CCSE dentro del chat
 
-> **Estado:** Aprobado
+> **Estado:** Implementado (pendiente de la CI del PR)
 > **Depende de:** SPEC 01 (pipeline de `runOrchestrator` con `onStatus`)
 > **Fecha:** 2026-11-07
 > **Objetivo:** Que el usuario pueda hacer un simulacro del examen CCSE conversando con Lexia, como una ruta más del orquestador, sin perder el intento si cambia de tema y sin que el LLM decida qué respuesta es correcta.
@@ -152,17 +152,19 @@ Rama: `spec-03-ccse-en-el-chat`. Cada paso es un commit que deja typecheck y tes
 ## Criterios de aceptación
 
 - [ ] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI.
-- [ ] Generar un simulacro guarda una fila por pregunta en `ccse_attempt_questions`, con `position` de 0 a N-1.
-- [ ] `submit` con preguntas repetidas o ajenas al intento devuelve 400, y sobre un intento cerrado devuelve 409.
-- [ ] El puntaje se calcula sobre `ccse_attempts.maxScore`, no sobre el número de respuestas enviadas.
-- [ ] La página `/quiz` sigue generando y corrigiendo simulacros.
-- [ ] `runValidatorAgent` con una ruta desconocida lanza un error en vez de devolver `validator_error_fail_secure`.
-- [ ] Smoke en el chat: "quiero hacer un simulacro del CCSE" inicia un intento y muestra la primera pregunta con opciones a) a d).
-- [ ] Smoke en el chat: responder "b" registra la opción 1 y muestra si es correcta, la opción correcta y la fuente.
-- [ ] Smoke en el chat: una pregunta legal a mitad del examen se responde por `normativa`, con cita, y después "c" vuelve al simulacro en la pregunta siguiente.
-- [ ] Smoke en el chat: pedir otro simulacro con uno abierto hace que Lexia pregunte si retomar o abandonar, y no se crea un intento nuevo hasta que el usuario elige.
-- [ ] Smoke en el chat: al responder la última pregunta se muestra el resultado y el intento queda cerrado con puntaje en `/api/ccse/history`.
-- [ ] Smoke en el chat: "¿qué es el CCSE?" sin intento abierto se responde por `normativa`.
+- [x] Generar un simulacro guarda una fila por pregunta en `ccse_attempt_questions`, con `position` de 0 a N-1.
+- [x] `submit` con preguntas repetidas o ajenas al intento devuelve 400, y sobre un intento cerrado devuelve 409.
+- [x] El puntaje se calcula sobre `ccse_attempts.maxScore`, no sobre el número de respuestas enviadas.
+- [x] La página `/quiz` sigue generando y corrigiendo simulacros.
+- [x] `runValidatorAgent` con una ruta desconocida lanza un error en vez de devolver `validator_error_fail_secure`.
+- [x] Smoke en el chat: "quiero hacer un simulacro del CCSE" inicia un intento y muestra la primera pregunta con opciones a) a d).
+- [x] Smoke en el chat: responder "b" registra la opción 1 y muestra si es correcta, la opción correcta y la fuente.
+- [x] Smoke en el chat: una pregunta legal a mitad del examen se responde por `normativa`, con cita, y después "c" vuelve al simulacro en la pregunta siguiente.
+- [x] Smoke en el chat: pedir otro simulacro con uno abierto hace que Lexia pregunte si retomar o abandonar, y no se crea un intento nuevo hasta que el usuario elige.
+- [x] Smoke en el chat: al responder la última pregunta se muestra el resultado y el intento queda cerrado con puntaje en `/api/ccse/history`.
+- [x] Smoke en el chat: "¿qué es el CCSE?" sin intento abierto se responde por `normativa`.
+
+Verificación del 2026-12-07: los criterios de datos y del validator los cubren los tests de integración de `apps/api` y del core. El de `/quiz` y los dos primeros smokes los hizo el usuario en la web. Los otros cuatro smokes se corrieron contra la API local en una conversación nueva: con un intento abierto en la pregunta 5, "quiero empezar otro" ofreció retomar o abandonar sin crear un intento (2 antes, 2 después); una pregunta legal fue a `normativa` con cita y la "c" siguiente registró la pregunta 5; se respondieron las 25 preguntas y el intento quedó cerrado con 6/25 en `/api/ccse/history`; "¿qué es el CCSE?" fue a `normativa`. En el audit log: 21 respuestas por el atajo de la letra, 2 por el LLM y ningún `ccse_response_rejected`. El criterio de la CI se marca al pasar el PR (en local, `format:check` falla en 40 archivos por los finales de línea CRLF de Windows, ya antes de este spec).
 
 ---
 
