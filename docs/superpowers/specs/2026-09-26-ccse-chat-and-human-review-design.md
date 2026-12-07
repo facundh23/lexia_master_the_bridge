@@ -46,12 +46,12 @@ Todas verifican que el intento sea del `userId`, por la misma razón que el cheq
 
 Mismo patrón que `runEligibilityAgent`: `createReactAgent` + Haiku + prompt propio. Las tools están atadas al `userId` del request, nunca a un `userId` que proponga el LLM:
 
-| Tool | Qué hace |
-|---|---|
-| `get_active_ccse_attempt` | Estado del intento abierto (o ninguno) |
-| `start_ccse_quiz` | Crea intento nuevo. **Falla** si ya hay uno abierto (ver 1.4) |
-| `answer_ccse_question` | Registra una respuesta y devuelve si fue correcta + la siguiente pregunta |
-| `abandon_ccse_attempt` | Cierra el intento abierto sin puntaje |
+| Tool                      | Qué hace                                                                  |
+| ------------------------- | ------------------------------------------------------------------------- |
+| `get_active_ccse_attempt` | Estado del intento abierto (o ninguno)                                    |
+| `start_ccse_quiz`         | Crea intento nuevo. **Falla** si ya hay uno abierto (ver 1.4)             |
+| `answer_ccse_question`    | Registra una respuesta y devuelve si fue correcta + la siguiente pregunta |
+| `abandon_ccse_attempt`    | Cierra el intento abierto sin puntaje                                     |
 
 **Dinámica:** una pregunta por mensaje. 25 preguntas juntas en un mensaje de chat son ilegibles y obligan a parsear respuestas como "1a 2c 3b…", con errores silenciosos.
 
