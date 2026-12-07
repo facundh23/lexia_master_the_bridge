@@ -1,0 +1,228 @@
+import { createReactAgent } from '@langchain/langgraph/prebuilt';
+import { ChatAnthropic } from '@langchain/anthropic';
+import { HumanMessage, AIMessage, SystemMessage } from '@langchain/core/messages';
+import { tool } from '@langchain/core/tools';
+import { z } from 'zod';
+import {
+  abandonCcseAttempt,
+  answerCcseQuestion,
+  getActiveCcseAttempt,
+  startCcseAttempt,
+  type ActiveCcseAttempt,
+  type CcseQuestionView,
+} from './agent.js';
+import { CCSE_SYSTEM_PROMPT } from './prompt.js';
+import { sanitizeHistory } from '../../guardrails/input/sanitizeHistory.js';
+import { logAgentAction } from '../../nhi/auditLogger.js';
+import { AGENT_IDENTITIES } from '../../nhi/agentIdentities.js';
+
+const QUIZ_SIZE = 25;
+const LETTERS = ['a', 'b', 'c', 'd'] as const;
+type Letter = (typeof LETTERS)[number];
+
+export interface CcseChatInput {
+  content: string;
+  userId: string;
+  conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }>;
+}
+
+export interface CcseChatResult {
+  response: string;
+  citations: string[];
+}
+
+function optionLabel(index: number, options: string[]): string {
+  return `${LETTERS[index] ?? '?'}) ${options[index] ?? ''}`;
+}
+
+/** Texto fijo de una pregunta: el agente lo copia tal cual para no reescribir las opciones. */
+export function formatCcseQuestion(question: CcseQuestionView, total: number): string {
+  const options = question.options.map((_, i) => optionLabel(i, question.options)).join('\n');
+  return `**Pregunta ${question.position + 1} de ${total}:** ${question.questionText}\n\n${options}`;
+}
+
+/** Texto fijo del progreso: el LLM lo copia en vez de contar (contaba mal). */
+export function formatCcseProgress(answered: number, total: number, correct: number): string {
+  const preguntas = answered === 1 ? 'pregunta respondida' : 'preguntas respondidas';
+  const correctas = correct === 1 ? 'correcta' : 'correctas';
+  return `Llevas ${answered} de ${total} ${preguntas} (${correct} ${correctas}).`;
+}
+
+function describeState(active: ActiveCcseAttempt | null): string {
+  if (!active || !active.nextQuestion) {
+    return 'Estado actual: No hay ningún simulacro abierto.';
+  }
+  return [
+    'Estado actual: hay un simulacro abierto.',
+    `progressText: ${formatCcseProgress(active.answered, active.total, active.correct)}`,
+    `La pregunta pendiente es la número ${active.nextQuestion.position + 1}:`,
+    formatCcseQuestion(active.nextQuestion, active.total),
+  ].join('\n');
+}
+
+const json = (value: unknown) => JSON.stringify(value);
+
+/**
+ * Tools del simulacro atadas al userId del request. El LLM nunca propone un userId ni un
+ * attemptId: el intento se resuelve en la base. Para responder, el LLM indica el número de
+ * pregunta que vio el usuario y la letra; la traducción a índice la hace el código.
+ */
+export function createCcseTools(userId: string) {
+  const getActive = tool(
+    async () => {
+      const active = await getActiveCcseAttempt(userId);
+      if (!active?.nextQuestion) return json({ status: 'none' });
+      return json({
+        status: 'active',
+        progress: { answered: active.answered, total: active.total, correct: active.correct },
+        display: formatCcseQuestion(active.nextQuestion, active.total),
+      });
+    },
+    {
+      name: 'get_active_ccse_attempt',
+      description:
+        'Devuelve el progreso del simulacro CCSE abierto del usuario y su pregunta pendiente, o status "none" si no hay ninguno.',
+      schema: z.object({}),
+    },
+  );
+
+  const start = tool(
+    async () => {
+      const result = await startCcseAttempt(userId, QUIZ_SIZE);
+      if (result.ok) {
+        const q = result.attempt.nextQuestion!;
+        return json({ status: 'started', display: formatCcseQuestion(q, result.attempt.total) });
+      }
+      if (result.error === 'ACTIVE_ATTEMPT_EXISTS') {
+        return json({
+          error: 'ACTIVE_ATTEMPT_EXISTS',
+          progress: { answered: result.active.answered, total: result.active.total },
+          progressText: formatCcseProgress(
+            result.active.answered,
+            result.active.total,
+            result.active.correct,
+          ),
+        });
+      }
+      return json({ error: 'NO_QUESTIONS' });
+    },
+    {
+      name: 'start_ccse_quiz',
+      description:
+        'Empieza un simulacro CCSE de 25 preguntas. Falla con ACTIVE_ATTEMPT_EXISTS si el usuario ya tiene uno abierto.',
+      schema: z.object({}),
+    },
+  );
+
+  const answer = tool(
+    async ({ questionNumber, option }: { questionNumber: number; option: Letter }) => {
+      const active = await getActiveCcseAttempt(userId);
+      const current = active?.nextQuestion;
+      if (!active || !current) return json({ error: 'NO_ACTIVE_ATTEMPT' });
+      if (questionNumber !== current.position + 1) {
+        return json({
+          error: 'NOT_CURRENT_QUESTION',
+          currentQuestionNumber: current.position + 1,
+          display: formatCcseQuestion(current, active.total),
+        });
+      }
+
+      const selected = LETTERS.indexOf(option);
+      const result = await answerCcseQuestion(userId, current.questionId, selected);
+      if (!result.ok) return json({ error: result.error });
+
+      return json({
+        isCorrect: result.isCorrect,
+        recordedAnswer: optionLabel(result.selectedOption, current.options),
+        correctAnswer: optionLabel(result.correctOption, current.options),
+        source: result.source,
+        progress: result.progress,
+        nextDisplay: result.nextQuestion
+          ? formatCcseQuestion(result.nextQuestion, result.progress.total)
+          : null,
+        finished: result.finished
+          ? {
+              ...result.finished,
+              percent: Math.round(
+                (result.finished.score / Math.max(result.finished.maxScore, 1)) * 100,
+              ),
+            }
+          : null,
+      });
+    },
+    {
+      name: 'answer_ccse_question',
+      description:
+        'Registra la respuesta del usuario a la pregunta pendiente del simulacro CCSE y devuelve la corrección, la fuente y la siguiente pregunta.',
+      schema: z.object({
+        questionNumber: z
+          .number()
+          .int()
+          .min(1)
+          .describe('Número de la pregunta pendiente tal como se le mostró al usuario (1 a 25).'),
+        option: z.enum(LETTERS).describe('Letra de la opción elegida por el usuario.'),
+      }),
+    },
+  );
+
+  const abandon = tool(
+    async () => {
+      const result = await abandonCcseAttempt(userId);
+      return json(result.ok ? { status: 'abandoned' } : { error: result.error });
+    },
+    {
+      name: 'abandon_ccse_attempt',
+      description:
+        'Cierra sin puntaje el simulacro CCSE abierto del usuario. Úsala solo si el usuario lo pide expresamente.',
+      schema: z.object({}),
+    },
+  );
+
+  return [getActive, start, answer, abandon];
+}
+
+function extractTextContent(content: unknown): string {
+  if (!content) return '';
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    return content
+      .filter((b: any) => b?.type === 'text')
+      .map((b: any) => b.text ?? '')
+      .join('');
+  }
+  return String(content);
+}
+
+export async function runCcseAgent(input: CcseChatInput): Promise<CcseChatResult> {
+  const model = new ChatAnthropic({
+    model: process.env.CCSE_MODEL ?? 'claude-haiku-4-5-20251001',
+    apiKey: process.env.ANTHROPIC_API_KEY,
+    temperature: 0,
+    maxTokens: 1024,
+  });
+
+  const agent = createReactAgent({ llm: model as any, tools: createCcseTools(input.userId) });
+
+  // El estado sale de la base en cada turno: el historial del chat solo guarda texto.
+  const active = await getActiveCcseAttempt(input.userId);
+  const messages = [
+    new SystemMessage(`${CCSE_SYSTEM_PROMPT}\n\n${describeState(active)}`),
+    ...sanitizeHistory(input.conversationHistory).map((m) =>
+      m.role === 'user' ? new HumanMessage(m.content) : new AIMessage(m.content),
+    ),
+    new HumanMessage(input.content),
+  ];
+
+  const result = await agent.invoke({ messages });
+  const response = extractTextContent(result.messages[result.messages.length - 1]?.content);
+
+  await logAgentAction({
+    agentId: AGENT_IDENTITIES.ccse.id,
+    action: 'ccse_chat_response',
+    userId: input.userId,
+    scopeUsed: 'read:ccse_bank',
+    details: { hadActiveAttempt: active !== null },
+  });
+
+  return { response, citations: [] };
+}
