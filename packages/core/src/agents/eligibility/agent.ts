@@ -6,6 +6,7 @@ import { z } from 'zod';
 import {
   computeEligibility,
   SPECIAL_CIRCUMSTANCES,
+  todayInMadrid,
   type EligibilityResult,
   type SpecialCircumstance,
 } from './tool.js';
@@ -166,6 +167,12 @@ export async function runEligibilityAgent(
     { type: 'text', text: ELIGIBILITY_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } },
   ];
   if (caseContext) systemContent.push({ type: 'text', text: caseContext });
+  // Fuera del bloque cacheado: cambia cada día. Sin ella, el LLM calcula "hace 3 años" desde
+  // su propia idea de la fecha actual y pasa a la tool una fecha de inicio equivocada.
+  systemContent.push({
+    type: 'text',
+    text: `Fecha de hoy: ${todayInMadrid(new Date())} (Madrid). Úsala para convertir expresiones como "hace 3 años" en la fecha de inicio que pasas a la herramienta.`,
+  });
 
   const userContent = input.forceRetryWithCitationReminder
     ? `${input.content}\n\n[Por favor, incluye al menos una cita legal específica como "Art. X del Código Civil" o "Art. Y del RD 557/2011" en tu respuesta]`

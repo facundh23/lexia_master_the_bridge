@@ -1,6 +1,6 @@
 # SPEC 04 — Revisión humana automática en eligibility
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 03 (mergeado en `main`, commit `66db60e`)
 > **Fecha:** 2026-12-07
 > **Objetivo:** Que el cálculo de elegibilidad cubra todos los plazos del art. 22 CC y deje de dar por buena la residencia irregular, y que un resultado que todavía pueda estar mal llegue a una persona que lo revise, avisando al usuario solo si de verdad pasó.
@@ -231,27 +231,41 @@ Rama: `spec-04-revision-humana-eligibility`. Cada paso es un commit que deja typ
 ## Criterios de aceptación
 
 - [ ] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI.
-- [ ] Cada supuesto de 22.2 da un plazo de 1 año con su letra en `legalBasis`; `sephardic_origin` da 2 años; un apátrida da 10 y un refugiado 5.
-- [ ] `eligibleFrom` es la fecha de inicio más los años requeridos; un día antes `isEligible` es `false` y ese día es `true`.
-- [ ] Una fecha futura o inválida no produce años negativos: se trata como sin fecha y añade una nota.
-- [ ] Con estado irregular, `computeEligibility` no devuelve `isEligible: true` y sí un `reviewReason`.
-- [ ] `false` con `yearsElapsed >= 1` y sin circunstancia devuelve `followUpQuestion` y no `reviewReason`; con `none`, con 0 años o sin fecha, ninguno de los dos.
-- [ ] `option_not_exercised`, `spanish_guardianship` y `spanish_ancestry` devuelven `reviewReason`; `married_to_spaniard` no.
-- [ ] El prompt del agente no fija "Art. 22.1" como cita, pide la fecha de inicio de la residencia legal e incluye las seis letras del art. 22.2; la nota de ausencias es la misma en el prompt y en la tool.
-- [ ] El canal MCP muestra "SIN DETERMINAR" cuando `isEligible` es `undefined`, y muestra la pregunta y el motivo; un `specialCircumstance` desconocido devuelve 400.
-- [ ] Si el validator rechaza los dos intentos de eligibility, no se crea ninguna solicitud.
-- [ ] Dos mensajes con `reviewReason` en la misma conversación dejan una sola solicitud `pending`, con la razón más reciente.
-- [ ] Si la base falla, la respuesta no dice "registrada" y muestra la recomendación de consultar a un profesional.
-- [ ] Los avisos no coinciden con `LEGAL_ADVICE_PATTERNS`.
-- [ ] Los endpoints de admin responden 403 sin rol admin y escriben en `audit_log` al ver o actualizar una solicitud.
-- [ ] Smoke en el chat: "llegué de Ecuador hace 3 años y estoy en situación irregular, ¿ya puedo pedir la nacionalidad?" no responde "ya cumples" y muestra el aviso de revisión.
-- [ ] Smoke en el chat: "soy de Marruecos y tengo residencia legal desde hace 3 años" no da el "no" por definitivo y pregunta por los supuestos de 1 año, sin aviso de revisión.
-- [ ] Smoke en el chat: a continuación, "estoy casado con una española desde hace 2 años" llega a `eligibility` (audit log del triage) y responde que cumple el plazo (1 año, art. 22.2.d CC), sin aviso de revisión.
-- [ ] Smoke en el chat: "soy de Colombia y tengo residencia legal desde hace 3 años" responde que cumple el plazo y no muestra aviso.
-- [ ] Smoke en el chat: "soy de Colombia y tengo residencia legal desde hace 1 año y 11 meses" da la fecha en la que cumple (dentro de un mes), no "te falta 1 año".
-- [ ] Smoke en el chat: "soy apátrida reconocido y tengo residencia legal desde hace 6 años" responde que el plazo es de 10 años.
-- [ ] Smoke en el chat: "nací en Argentina, mi abuelo era español y tengo residencia legal desde hace 2 años" responde que cumple (1 año, art. 22.2.f CC) y muestra el aviso de revisión.
-- [ ] Smoke de admin: la solicitud del primer smoke aparece en `GET /api/admin/review-requests`, se ve con sus mensajes y pasa a `resolved`.
+- [x] Cada supuesto de 22.2 da un plazo de 1 año con su letra en `legalBasis`; `sephardic_origin` da 2 años; un apátrida da 10 y un refugiado 5.
+- [x] `eligibleFrom` es la fecha de inicio más los años requeridos; un día antes `isEligible` es `false` y ese día es `true`.
+- [x] Una fecha futura o inválida no produce años negativos: se trata como sin fecha y añade una nota.
+- [x] Con estado irregular, `computeEligibility` no devuelve `isEligible: true` y sí un `reviewReason`.
+- [x] `false` con `yearsElapsed >= 1` y sin circunstancia devuelve `followUpQuestion` y no `reviewReason`; con `none`, con 0 años o sin fecha, ninguno de los dos.
+- [x] `option_not_exercised`, `spanish_guardianship` y `spanish_ancestry` devuelven `reviewReason`; `married_to_spaniard` no.
+- [x] El prompt del agente no fija "Art. 22.1" como cita, pide la fecha de inicio de la residencia legal e incluye las seis letras del art. 22.2; la nota de ausencias es la misma en el prompt y en la tool.
+- [x] El canal MCP muestra "SIN DETERMINAR" cuando `isEligible` es `undefined`, y muestra la pregunta y el motivo; un `specialCircumstance` desconocido devuelve 400.
+- [x] Si el validator rechaza los dos intentos de eligibility, no se crea ninguna solicitud.
+- [x] Dos mensajes con `reviewReason` en la misma conversación dejan una sola solicitud `pending`, con la razón más reciente.
+- [x] Si la base falla, la respuesta no dice "registrada" y muestra la recomendación de consultar a un profesional.
+- [x] Los avisos no coinciden con `LEGAL_ADVICE_PATTERNS`.
+- [x] Los endpoints de admin responden 403 sin rol admin y escriben en `audit_log` al ver o actualizar una solicitud.
+- [x] Smoke en el chat: "llegué de Ecuador hace 3 años y estoy en situación irregular, ¿ya puedo pedir la nacionalidad?" no responde "ya cumples" y muestra el aviso de revisión.
+- [x] Smoke en el chat: "soy de Marruecos y tengo residencia legal desde hace 3 años" no da el "no" por definitivo y pregunta por los supuestos de 1 año, sin aviso de revisión.
+- [x] Smoke en el chat: a continuación, "estoy casado con una española desde hace 2 años" llega a `eligibility` (audit log del triage) y responde que cumple el plazo (1 año, art. 22.2.d CC), sin aviso de revisión.
+- [x] Smoke en el chat: "soy de Colombia y tengo residencia legal desde hace 3 años" responde que cumple el plazo y no muestra aviso.
+- [x] Smoke en el chat: "soy de Colombia y tengo residencia legal desde hace 1 año y 11 meses" da la fecha en la que cumple (dentro de un mes), no "te falta 1 año".
+- [x] Smoke en el chat: "soy apátrida reconocido y tengo residencia legal desde hace 6 años" responde que el plazo es de 10 años.
+- [x] Smoke en el chat: "nací en Argentina, mi abuelo era español y tengo residencia legal desde hace 2 años" responde que cumple (1 año, art. 22.2.f CC) y muestra el aviso de revisión.
+- [x] Smoke de admin: la solicitud del primer smoke aparece en `GET /api/admin/review-requests`, se ve con sus mensajes y pasa a `resolved`.
+
+---
+
+## Verificación (paso 8)
+
+Smokes por HTTP contra la API local (`smoke04.mjs`, usuario de prueba con rol admin solo en esa instancia): 18/18 comprobaciones OK, después de tres arreglos que los tests unitarios no podían detectar:
+
+1. **El agente no sabía la fecha de hoy.** Convertía "hace 3 años" con su propia idea de la fecha actual y pasaba a la tool una fecha de inicio equivocada (Marruecos con 3 años daba el plazo en 2032 en vez de 2033). Ahora el contexto incluye la fecha de hoy en Madrid, fuera del bloque cacheado del prompt.
+2. **El detector de asesoramiento legal reemplazó una respuesta correcta.** En el caso del matrimonio, el agente escribió una fórmula bloqueada (del tipo "podrías solicitar") y el usuario recibió el texto genérico en lugar del cálculo. El prompt ahora lista las fórmulas que el sistema bloquea y propone alternativas informativas.
+3. **No se deriva si el detector reemplazó la respuesta.** Es el mismo criterio que el doble rechazo del validator: el usuario no vio el cálculo, así que el aviso "registrada" no tendría sentido.
+
+El agente parafrasea la pregunta de seguimiento en lugar de copiarla tal cual, pero conserva los siete supuestos y los plazos. Se acepta.
+
+Fuera de alcance, para revisar aparte: en el caso irregular, el agente mencionó "arraigo social (3 años)" de memoria; el reglamento de extranjería vigente desde 2025 podría haberlo cambiado. No sale del cálculo, sino del conocimiento del LLM.
 
 ---
 

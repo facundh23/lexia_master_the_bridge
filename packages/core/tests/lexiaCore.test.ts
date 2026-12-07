@@ -251,6 +251,29 @@ describe('lexiaCore — derivación a revisión humana (eligibility)', () => {
     });
   });
 
+  it.each(runners)(
+    '%s: si el detector de asesoramiento legal reemplaza la respuesta, no deriva',
+    async (_name, run) => {
+      vi.mocked(runOrchestrator).mockResolvedValueOnce({
+        response: 'En tu caso, debes presentar la solicitud ya (Art. 22.3 CC).',
+        citations: ['Art. 22.3 CC'],
+        route: 'eligibility',
+        eligibility: {
+          yearsRequired: 2,
+          specialCase: 'iberoamerican',
+          legalBasis: 'Art. 22.1 CC',
+          notes: [],
+          reviewReason: REASON,
+        },
+      });
+      const result = await run({ ...baseInput, conversationId: 'conv-1' });
+
+      expect(result.response).toContain('Para evaluar tu situación jurídica personal');
+      expect(upsertEligibilityReview).not.toHaveBeenCalled();
+      expect(result.response).not.toContain(DERIVED_NOTICE);
+    },
+  );
+
   it('en streaming, el aviso llega en el único token emitido', async () => {
     eligibilityTurn(REASON);
     const tokens: string[] = [];

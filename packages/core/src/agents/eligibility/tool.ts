@@ -143,7 +143,7 @@ export const FOLLOW_UP_QUESTION =
   'Si se da alguna de las seis primeras, el plazo es de 1 año (art. 22.2 CC). Si eres de origen sefardí, es de 2 años (art. 22.1 CC). Cuéntame cuál, con tus palabras.';
 
 /** Fecha de hoy (YYYY-MM-DD) en Madrid: el plazo se cuenta en días españoles, no en UTC. */
-function todayInMadrid(now: Date): string {
+export function todayInMadrid(now: Date): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/Madrid',
     year: 'numeric',

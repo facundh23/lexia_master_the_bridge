@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 
 vi.mock('@langchain/langgraph/prebuilt', () => ({
   createReactAgent: vi.fn().mockReturnValue({
@@ -20,6 +20,7 @@ vi.mock('@langchain/anthropic', () => ({
 import { createReactAgent } from '@langchain/langgraph/prebuilt';
 import { computeEligibility, ABSENCES_NOTE } from '../../src/agents/eligibility/tool.js';
 import { ELIGIBILITY_SYSTEM_PROMPT } from '../../src/agents/eligibility/prompt.js';
+import { detectLegalAdvice } from '../../src/guardrails/output/legalAdviceDetector.js';
 import { runEligibilityAgent } from '../../src/agents/eligibility/agent.js';
 
 describe('computeEligibility', () => {
@@ -279,5 +280,31 @@ describe('runEligibilityAgent — resultado estructurado', () => {
   it('sin llamada a la tool, eligibility es undefined', async () => {
     const result = await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
     expect(result.eligibility).toBeUndefined();
+  });
+});
+
+describe('runEligibilityAgent — fecha de hoy', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('el contexto incluye la fecha de hoy en Madrid, para calcular "hace N años"', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-07T23:30:00Z')); // ya es 8 de diciembre en Madrid
+    await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    const agent = vi.mocked(createReactAgent).mock.results.at(-1)!.value;
+    const { messages } = agent.invoke.mock.calls.at(-1)![0];
+    expect(JSON.stringify(messages[0].content)).toContain('Fecha de hoy: 2026-12-08');
+  });
+});
+
+describe('ELIGIBILITY_SYSTEM_PROMPT — fórmulas bloqueadas', () => {
+  it('pide evitar las fórmulas que el detector de asesoramiento legal reemplaza', () => {
+    for (const phrase of ['podrías solicitar', 'te recomiendo que', 'en tu caso debes']) {
+      expect(ELIGIBILITY_SYSTEM_PROMPT).toContain(phrase);
+    }
+  });
+
+  it('las alternativas que propone no activan el detector', () => {
+    expect(detectLegalAdvice('Ya cumples el plazo para solicitar la nacionalidad.')).toBe(false);
+    expect(detectLegalAdvice('Puedes presentar la solicitud desde el 07/01/2027.')).toBe(false);
   });
 });

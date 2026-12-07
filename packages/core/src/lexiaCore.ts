@@ -41,12 +41,14 @@ const CANNED_RESPONSES: Record<BlockReason, string> = {
  * Solo dice "registrada" si la solicitud se guardó de verdad.
  */
 async function withEligibilityReview(
-  response: string,
+  output: { text: string; hadLegalAdvice?: boolean },
   orchestratorResult: OrchestratorOutput,
   input: LexiaCoreInput,
 ): Promise<string> {
+  const response = output.text;
   const reason = orchestratorResult.eligibility?.reviewReason;
-  if (!reason) return response;
+  // Si el detector de asesoramiento legal reemplazó la respuesta, el usuario no vio el cálculo.
+  if (!reason || output.hadLegalAdvice) return response;
 
   const requestId = input.conversationId
     ? await upsertEligibilityReview({
@@ -155,7 +157,7 @@ export async function runLexiaCoreStream(
   const outputResult = runOutputPipeline(orchestratorResult.response);
 
   const finalResult: LexiaCoreResult = {
-    response: await withEligibilityReview(outputResult.text, orchestratorResult, input),
+    response: await withEligibilityReview(outputResult, orchestratorResult, input),
     blocked: false,
     citations:
       outputResult.citations.length > 0 ? outputResult.citations : orchestratorResult.citations,
@@ -251,7 +253,7 @@ export async function runLexiaCore(input: LexiaCoreInput): Promise<LexiaCoreResu
   const outputResult = runOutputPipeline(orchestratorResult.response);
 
   const finalResult: LexiaCoreResult = {
-    response: await withEligibilityReview(outputResult.text, orchestratorResult, input),
+    response: await withEligibilityReview(outputResult, orchestratorResult, input),
     blocked: false,
     citations:
       outputResult.citations.length > 0 ? outputResult.citations : orchestratorResult.citations,
