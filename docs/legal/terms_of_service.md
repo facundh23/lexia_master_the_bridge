@@ -1,6 +1,6 @@
 # Términos de uso
 
-**Versión:** 1.0
+**Versión:** 1.1
 **Fecha:** 8 de diciembre de 2026
 
 ## 1. Aceptación
@@ -47,6 +47,8 @@ El titular puede suspender una cuenta que incumpla estos términos y te lo comun
 ## 8. Cambios
 
 Si estos términos cambian de forma relevante, se te avisará por email con al menos 7 días de antelación.
+
+Versiones: 1.1 (8 de diciembre de 2026) sin cambios en estos términos; se versionan junto con la política de privacidad, que sí cambió. 1.0: primera versión.
 
 ## 9. Ley aplicable
 

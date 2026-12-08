@@ -2,12 +2,12 @@
 
 **Responsable:** Facundo Herrera (facundhfed@gmail.com)  
 **Marco legal:** RGPD Art. 30  
-**Versión:** 1.0  
-**Fecha:** 2026-12-08 (v0.1.0: 2026-05-14)
+**Versión:** 1.1  
+**Fecha:** 2026-12-08 (v1.0: 2026-12-08; v0.1.0: 2026-05-14)
 
 ## Actividades de tratamiento
 
-Coherente con `docs/legal/privacy_policy.md` v1.0 y `docs/compliance/dpia.md` v1.2. El único destinatario externo en la configuración por defecto es Anthropic (EE. UU., cláusulas contractuales tipo); ver `docs/compliance/subprocessors.md`.
+Coherente con `docs/legal/privacy_policy.md` v1.1 y `docs/compliance/dpia.md` v1.3. Los plazos los aplica una purga diaria (SPEC 07). El único destinatario externo en la configuración por defecto es Anthropic (EE. UU., cláusulas contractuales tipo); ver `docs/compliance/subprocessors.md`.
 
 ### 1. Gestión de cuentas de usuario
 
@@ -24,12 +24,12 @@ Coherente con `docs/legal/privacy_policy.md` v1.0 y `docs/compliance/dpia.md` v1
 
 ### 2. Sesiones
 
-| Campo               | Detalle                                                                  |
-| ------------------- | ------------------------------------------------------------------------ |
-| Finalidad           | Mantener la sesión y detectar accesos indebidos                          |
-| Base jurídica       | Interés legítimo en la seguridad (art. 6.1.f RGPD)                       |
-| Categorías de datos | Dirección IP y user-agent (tabla `sessions` de Better Auth)              |
-| Plazo de supresión  | Al cerrar sesión o caducar (7 días) y, en todo caso, al borrar la cuenta |
+| Campo               | Detalle                                                                                                          |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Finalidad           | Mantener la sesión y detectar accesos indebidos                                                                  |
+| Base jurídica       | Interés legítimo en la seguridad (art. 6.1.f RGPD)                                                               |
+| Categorías de datos | Dirección IP y user-agent (tabla `sessions` de Better Auth)                                                      |
+| Plazo de supresión  | Al cerrar sesión o caducar (7 días); las caducadas se borran al día siguiente; en todo caso, al borrar la cuenta |
 
 ### 3. Procesamiento de consultas (chat, simulacro CCSE y canal MCP)
 
@@ -47,14 +47,14 @@ Coherente con `docs/legal/privacy_policy.md` v1.0 y `docs/compliance/dpia.md` v1
 
 ### 4. Documentos subidos por la API
 
-| Campo               | Detalle                                                                                               |
-| ------------------- | ----------------------------------------------------------------------------------------------------- |
-| Finalidad           | Usarlos como contexto (RAG) en las consultas del propio usuario                                       |
-| Base jurídica       | Ejecución del contrato (art. 6.1.b RGPD)                                                              |
-| Categorías de datos | Archivos PDF/DOCX (pueden contener PII), nombre cifrado y texto indexado                              |
-| Almacenamiento      | MinIO y Chroma (infraestructura propia)                                                               |
-| Plazo de supresión  | El registro se borra con la cuenta; **el archivo y los vectores, todavía no** (riesgo R11 de la DPIA) |
-| Medidas técnicas    | Sanitización antes de indexar, ACL por usuario en Chroma                                              |
+| Campo               | Detalle                                                                            |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| Finalidad           | Usarlos como contexto (RAG) en las consultas del propio usuario                    |
+| Base jurídica       | Ejecución del contrato (art. 6.1.b RGPD)                                           |
+| Categorías de datos | Archivos PDF/DOCX (pueden contener PII), nombre cifrado y texto indexado           |
+| Almacenamiento      | MinIO y Chroma (infraestructura propia)                                            |
+| Plazo de supresión  | Hasta la eliminación de la cuenta: registro, archivo en MinIO y vectores en Chroma |
+| Medidas técnicas    | Sanitización antes de indexar, ACL por usuario en Chroma                           |
 
 ### 5. Audit log
 
@@ -63,17 +63,17 @@ Coherente con `docs/legal/privacy_policy.md` v1.0 y `docs/compliance/dpia.md` v1
 | Finalidad           | Seguridad, detección de incidentes y trazabilidad                                                                            |
 | Base jurídica       | Interés legítimo en la seguridad (art. 6.1.f) y art. 32 RGPD                                                                 |
 | Categorías de datos | actor_id (identificador interno), acción, fecha, trace_id y detalles; sin el texto de las consultas bloqueadas. No guarda IP |
-| Plazo de supresión  | Sin plazo todavía: se conserva tras borrar la cuenta (riesgo R11 de la DPIA)                                                 |
+| Plazo de supresión  | 1 año desde el evento, también tras borrar la cuenta                                                                         |
 | Medidas técnicas    | Solo inserción desde la aplicación, acceso restringido                                                                       |
 
 ### 6. Trazas técnicas (Langfuse, instalado en la infraestructura propia)
 
-| Campo               | Detalle                                                                     |
-| ------------------- | --------------------------------------------------------------------------- |
-| Finalidad           | Medir la calidad y depurar errores                                          |
-| Base jurídica       | Interés legítimo en la calidad del servicio (art. 6.1.f RGPD)               |
-| Categorías de datos | Identificador interno, consulta ya redactada, respuesta, ruta y tiempos     |
-| Plazo de supresión  | Sin plazo todavía: no se borran al borrar la cuenta (riesgo R11 de la DPIA) |
+| Campo               | Detalle                                                                 |
+| ------------------- | ----------------------------------------------------------------------- |
+| Finalidad           | Medir la calidad y depurar errores                                      |
+| Base jurídica       | Interés legítimo en la calidad del servicio (art. 6.1.f RGPD)           |
+| Categorías de datos | Identificador interno, consulta ya redactada, respuesta, ruta y tiempos |
+| Plazo de supresión  | 90 días; al borrar la cuenta se borran todas las del usuario            |
 
 ### 7. Revisión humana de cálculos de elegibilidad (SPEC 04)
 
