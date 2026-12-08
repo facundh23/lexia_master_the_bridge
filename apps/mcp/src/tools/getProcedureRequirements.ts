@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { LexiaApiClient } from '../apiClient.js';
+import { READ_ONLY_TOOL } from './annotations.js';
 
 export function createGetProcedureRequirementsTool(client: LexiaApiClient) {
   return {
@@ -12,6 +13,7 @@ export function createGetProcedureRequirementsTool(client: LexiaApiClient) {
         .default('nacionalidad_residencia')
         .describe('Vertical: nacionalidad_residencia'),
     },
+    annotations: READ_ONLY_TOOL,
     async execute(input: { vertical: string }) {
       const result = await client.get<{
         name: string;

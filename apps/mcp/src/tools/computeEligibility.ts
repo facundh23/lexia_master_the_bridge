@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { LexiaApiClient } from '../apiClient.js';
+import { READ_ONLY_TOOL } from './annotations.js';
 
 // Copia de SPECIAL_CIRCUMSTANCES de @lexia/core: este paquete solo habla con la API por HTTP.
 // Si la lista se desincroniza, la API responde 400 con los valores válidos.
@@ -47,6 +48,7 @@ export function createComputeEligibilityTool(client: LexiaApiClient) {
             'spanish_ancestry (22.2.f), sephardic_origin (22.1, 2 años) o none si no se da ninguna. Omitir si no se sabe.',
         ),
     },
+    annotations: READ_ONLY_TOOL,
     async execute(input: {
       countryOrigin?: string;
       arrivalDate?: string;
