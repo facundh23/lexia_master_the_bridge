@@ -12,7 +12,7 @@
 La DPIA v1.2 (riesgo R11) y la política de privacidad v1.0 dicen la verdad, pero lo que describen es una carencia:
 
 - `DELETE /api/me/account` (`apps/api/src/routes/me.ts`) solo borra la fila de `users`. El borrado en cascada se lleva el resto de PostgreSQL, pero **los archivos subidos siguen en MinIO** bajo la clave `<userId>/<uuid>.<ext>`. La fila de `documents` desaparece, así que el archivo queda huérfano y nadie lo puede encontrar ni borrar desde la aplicación.
-- **Las trazas de Langfuse** (`packages/core/src/observability/langfuse.ts`) llevan el `userId` y el texto ya redactado de la consulta y la respuesta. No se borran nunca. La retención automática de Langfuse solo existe en la edición Enterprise; la edición abierta que usamos no la tiene.
+- **Las trazas de Langfuse** (`packages/core/src/observability/langfuse.ts`) llevan el `userId` y el texto ya redactado de la consulta y la respuesta. No se borran nunca. La retención automática de Langfuse solo existe en la edición Enterprise, y la API de borrado de trazas no existe en la v2 que usamos (comprobado en el paso 1: `DELETE /api/public/traces` devuelve 405 en la 2.95.11).
 - **El audit log** (`audit_log`) no tiene plazo. Crece para siempre.
 - **Las sesiones caducadas** y los **tokens de verificación caducados** se quedan en la base de datos. Las sesiones guardan IP y user-agent.
 - **Chroma**: hoy ningún código indexa los documentos de usuario (se quedan en `pending`), así que no contiene datos de usuarios. `retrieve.ts` ya filtra por `userId`, así que en cuanto alguien añada la indexación habrá vectores de usuario sin borrar.
@@ -60,7 +60,7 @@ Nuevo módulo `apps/api/src/privacy/erasure.ts`:
 interface ExternalStores {
   deleteUploads(userId: string): Promise<void>; // MinIO: listObjects(prefix) + removeObjects
   deleteVectors(userId: string): Promise<void>; // Chroma: collection.delete({ where: { userId } })
-  deleteTraces(userId: string): Promise<void>; // Langfuse: GET traces?userId → DELETE /api/public/traces
+  deleteTraces(userId: string): Promise<void>; // Langfuse: SQL en su base de datos (ver abajo)
 }
 
 eraseAccount(userId, stores): Promise<{ pending: string[] }>;
@@ -82,7 +82,7 @@ Los clientes reales se construyen en `apps/api/src/privacy/stores.ts`. Los tests
 
 1. Borra filas de `audit_log` con `created_at < now - 1 año`.
 2. Borra `sessions` y `verifications` con `expires_at < now - 1 día`.
-3. Pide a Langfuse las trazas anteriores a `now - 90 días` y las borra por lotes de como máximo 1000 ids.
+3. Borra en Langfuse las trazas anteriores a `now - 90 días` (misma transacción que el borrado por usuario).
 4. Reintenta las filas de `pending_erasures`: si el almacén responde, borra la fila; si no, suma un intento y guarda el error. Al quinto fallo escribe `erasure.stuck` en el audit log para que un admin lo mire.
 5. Devuelve los recuentos, y el worker los registra en el log.
 
@@ -92,16 +92,28 @@ Cada paso es independiente: si Langfuse está caído, la purga de PostgreSQL se 
 
 `scripts/retention-worker.ts`, igual que `reminder-worker.ts`: `node-cron` a las 03:00 todos los días y una ejecución al arrancar. Script nuevo en `package.json`: `pnpm retention`.
 
+### Borrado en Langfuse v2
+
+Langfuse v2 guarda las trazas en su propio PostgreSQL. `observations`, `scores`, `trace_media`, `observation_media` y `dataset_run_items` apuntan a `traces` por `trace_id`, pero sin clave foránea, así que no hay cascada. El borrado es una transacción que, siempre dentro del proyecto `LANGFUSE_PROJECT_ID` (por defecto `lexia-core`):
+
+1. Selecciona los ids de las trazas afectadas (por `user_id`, o por `timestamp < corte`).
+2. Borra las filas de esas cinco tablas con esos `trace_id`.
+3. Borra las trazas.
+
+La conexión es una variable nueva, `LANGFUSE_DATABASE_URL`. En `docker-compose.dev.yml` la base de datos de Langfuse se publica solo en `127.0.0.1:5433`.
+
+Todo esto vive en una sola función de `stores.ts`. Si Langfuse se actualiza a una versión con API de borrado, se cambia esa función y nada más.
+
 ### Langfuse sin configurar
 
-Si `LANGFUSE_ENABLED=false` o faltan las claves, `deleteTraces` y la purga de trazas no hacen nada y no cuentan como fallo: no hay trazas que borrar.
+Si falta `LANGFUSE_DATABASE_URL`, `deleteTraces` y la purga de trazas no hacen nada y no cuentan como fallo: no hay trazas que borrar.
 
 ## Plan de implementación
 
-1. **Comprobar Langfuse v2.** Con el contenedor local, confirmar que `GET /api/public/traces?userId=` y `DELETE /api/public/traces` existen en la imagen `langfuse/langfuse:2`. Si el borrado no existe en v2, subir la imagen a la versión mínima que lo tenga y anotarlo en Decisiones. Sin esto, el resto del diseño no se sostiene.
+1. ~~**Comprobar Langfuse v2.**~~ Hecho: el borrado por API no existe en la 2.95.11 (405). Se borra en su base de datos (ver Decisiones).
 2. **Tabla `pending_erasures`.** Esquema y migración.
 3. **Borrado de cuenta.** Tests primero en `apps/api` (Postgres real, almacenes dobles): borra la cuenta y llama a los tres almacenes con su `userId`; si uno falla responde 204 y deja una fila pendiente; si PostgreSQL falla no llama a ninguno; audita `account.deleted`. Luego `erasure.ts`, `stores.ts` y la ruta.
-4. **Purga.** Tests primero: borra audit log de hace más de un año y conserva el de ayer; borra sesiones y verificaciones caducadas y conserva las vigentes; borra trazas antiguas por lotes; reintenta pendientes y audita `erasure.stuck` al quinto fallo; un almacén caído no para el resto. Luego `retention.ts`.
+4. **Purga.** Tests primero: borra audit log de hace más de un año y conserva el de ayer; borra sesiones y verificaciones caducadas y conserva las vigentes; borra trazas antiguas y sus observaciones y puntuaciones, sin tocar otro proyecto ni las recientes; reintenta pendientes y audita `erasure.stuck` al quinto fallo; un almacén caído no para el resto. Luego `retention.ts`.
 5. **Worker.** `scripts/retention-worker.ts` y el script de `package.json`.
 6. **Prueba real.** Con los contenedores: crear una cuenta, subir un archivo, generar una traza en el chat, borrar la cuenta y comprobar en MinIO y en Langfuse que no queda nada. Parar MinIO, repetir y comprobar que la fila pendiente se resuelve al ejecutar el worker con MinIO levantado.
 7. **Documentos.** Política v1.1 (plazos y borrado completo), DPIA v1.3 (R11 a bajo, nota de versión), registro de actividades v1.1, test de coherencia de plazos.
@@ -120,9 +132,9 @@ Si `LANGFUSE_ENABLED=false` o faltan las claves, `deleteTraces` y la purga de tr
 
 - **La cuenta se borra aunque falle un almacén externo.** La alternativa (no borrar nada hasta que todo responda) deja a la persona con la cuenta viva por un fallo ajeno. Una cola con reintentos cumple el "sin dilación indebida" y deja rastro.
 - **El audit log se conserva un año tras borrar la cuenta.** Borrarlo con la cuenta permitiría a un atacante borrar su rastro borrando su cuenta. El interés legítimo en la seguridad lo justifica, y no guarda el contenido de las consultas.
-- **Purga propia de Langfuse.** La retención de Langfuse es de la edición Enterprise; la API de borrado es abierta.
+- **Borrado de Langfuse en su base de datos.** La retención de Langfuse es de la edición Enterprise, y la API de borrado no existe en la v2. Actualizar a la v4 añade ClickHouse, Redis y un worker (unos 16 GB de RAM recomendados) a un proyecto que no está desplegado. La v2 ya no cambia su esquema, así que depender de él es estable. Decidido con el usuario el 2026-12-08.
 
 ## Riesgos
 
-- **La API de borrado no existe en Langfuse v2.** Lo resuelve el paso 1, antes de escribir código.
+- **Esquema interno de Langfuse.** Si se actualiza Langfuse, el SQL deja de valer. Un test de integración contra el contenedor real lo detectaría, y la función se cambia por la API de borrado.
 - **Borrar todo el prefijo de MinIO.** Una clave mal construida podría borrar de más. El prefijo siempre acaba en `/` y los tests comprueban que no toca objetos de otro usuario.

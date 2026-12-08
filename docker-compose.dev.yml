@@ -67,6 +67,9 @@ services:
       POSTGRES_USER: langfuse
       POSTGRES_PASSWORD: langfuse_dev_password
       POSTGRES_DB: langfuse
+    ports:
+      # Solo local: la purga de retención (SPEC 07) borra trazas aquí, porque Langfuse v2 no tiene API de borrado.
+      - '127.0.0.1:5433:5432'
     volumes:
       - langfuse_db_data:/var/lib/postgresql/data
     healthcheck:
