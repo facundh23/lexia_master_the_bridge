@@ -1,53 +1,53 @@
-# Términos de Servicio — Lexia
+# Términos de uso
 
-**Versión:** 0.1.0  
-**Fecha:** 2026-05-14  
-**Estado:** Draft
+**Versión:** 1.0
+**Fecha:** 8 de diciembre de 2026
 
 ## 1. Aceptación
 
-Al registrarte y usar Lexia aceptás estos términos. Si no estás de acuerdo, no uses el servicio.
+Para crear una cuenta tienes que aceptar estos términos y confirmar que has leído la [política de privacidad](/privacidad). Si no estás de acuerdo, no uses Lexia. Tu cuenta guarda la fecha y la versión que aceptaste.
 
-## 2. Descripción del servicio
+## 2. Qué es Lexia
 
-Lexia es un asistente informativo sobre extranjería en España (proyecto académico).
-Proporciona información basada en fuentes oficiales (BOE, Código Civil, instrucciones DGRN).
-**No sustituye asesoramiento jurídico profesional.**
+Lexia es un **sistema de inteligencia artificial** que informa sobre la nacionalidad española por residencia, a partir de normativa oficial (BOE, Código Civil e instrucciones de la Dirección General de Seguridad Jurídica y Fe Pública). Es un proyecto de portfolio y todavía no está abierto al público.
+
+- Sus respuestas las genera un modelo de lenguaje. Pueden contener errores, y la normativa cambia.
+- **No es asesoramiento jurídico.** Para decidir sobre tu caso, consulta a un abogado o gestor habilitado.
+- **No decide nada.** La nacionalidad la concede o deniega la Administración.
+- Algunos cálculos de elegibilidad los revisa una persona, como explica la [política de privacidad](/privacidad).
 
 ## 3. Uso permitido
 
-Podés usar Lexia para:
+Puedes usar Lexia para informarte sobre el procedimiento, los requisitos y los plazos, y para practicar el examen CCSE.
 
-- Informarte sobre procedimientos de extranjería.
-- Simular el examen CCSE.
-- Consultar requisitos y plazos documentales.
+No está permitido:
 
-Queda prohibido:
+- usarla para actividades ilegales;
+- intentar saltarse sus controles de seguridad (por ejemplo, con inyección de instrucciones o jailbreak);
+- usarla de forma automatizada o masiva, salvo a través del canal profesional (MCP) con un token personal.
 
-- Usar el servicio para actividades ilegales.
-- Intentar eludir los controles de seguridad (prompt injection, jailbreak).
-- Usar el servicio de forma automatizada o masiva sin consentimiento escrito.
+Cada cuenta tiene un límite gratuito de 50.000 tokens al mes.
 
-## 4. Cuentas
+## 4. Tu cuenta
 
-Sos responsable de mantener la seguridad de tu cuenta. Usá una contraseña fuerte
-y verificá tu email. Notificá inmediatamente cualquier acceso no autorizado.
+Eres responsable de mantener segura tu contraseña y de avisar si detectas un acceso no autorizado. Puedes borrar tu cuenta cuando quieras escribiendo a la dirección de contacto del [aviso legal](/aviso-legal) o, si usas la API, con `DELETE /api/me/account`.
 
-## 5. Limitación de responsabilidad
+## 5. Canal profesional
 
-Lexia es un proyecto académico sin garantías de disponibilidad o exactitud.
-El titular no se responsabiliza por daños derivados del uso de la información proporcionada.
+El canal profesional (MCP) está reservado a profesionales colegiados cuya colegiación se haya verificado. El token personal es intransferible. Si lo usas con datos de tus clientes, eres responsable de tener una base jurídica para hacerlo.
 
-## 6. Terminación
+## 6. Responsabilidad
 
-El titular puede suspender o eliminar cuentas que violen estos términos sin previo aviso.
-Podés eliminar tu cuenta en cualquier momento desde la configuración.
+Lexia se ofrece sin garantías de disponibilidad ni de exactitud. El titular no responde de las decisiones que tomes basándote en sus respuestas, salvo en los casos en que la ley no permita excluir esa responsabilidad.
 
-## 7. Modificaciones
+## 7. Suspensión
 
-El titular puede modificar estos términos. Los cambios materiales se notificarán por email
-con al menos 7 días de antelación.
+El titular puede suspender una cuenta que incumpla estos términos y te lo comunicará por email.
 
-## 8. Ley aplicable
+## 8. Cambios
 
-Estos términos se rigen por la legislación española. Jurisdicción: España.
+Si estos términos cambian de forma relevante, se te avisará por email con al menos 7 días de antelación.
+
+## 9. Ley aplicable
+
+Estos términos se rigen por la legislación española.
