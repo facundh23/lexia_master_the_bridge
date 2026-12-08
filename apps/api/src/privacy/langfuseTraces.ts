@@ -15,6 +15,24 @@ const CHILD_TABLES = [
   'dataset_run_items',
 ] as const;
 
+/**
+ * El proyecto de Langfuse en el que escribe la app es el de su clave pública. No se usa un id
+ * fijo: el de `LANGFUSE_INIT_PROJECT_ID` solo vale si Langfuse se inicializó con él, y un id
+ * equivocado borraría cero trazas sin avisar. Si la clave no existe, falla.
+ */
+export async function resolveLangfuseProjectId(
+  db: Database,
+  publicKey: string,
+  schemaName = 'public',
+): Promise<string> {
+  const rows = await db.execute<{ project_id: string }>(
+    sql`SELECT project_id FROM ${sql.identifier(schemaName)}.api_keys WHERE public_key = ${publicKey}`,
+  );
+  const projectId = rows[0]?.project_id;
+  if (!projectId) throw new Error('Langfuse: la clave pública no existe en su base de datos');
+  return projectId;
+}
+
 export type TraceFilter = { userId: string } | { before: Date };
 
 export async function deleteLangfuseTraces(

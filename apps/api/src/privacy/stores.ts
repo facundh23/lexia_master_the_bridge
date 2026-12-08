@@ -1,10 +1,9 @@
 import { createDb } from '@lexia/db';
 import { createMinioClient, createChromaClient, getCollection } from '@lexia/core/storage';
 import type { ExternalStores } from './erasure.js';
-import { deleteLangfuseTraces } from './langfuseTraces.js';
+import { deleteLangfuseTraces, resolveLangfuseProjectId } from './langfuseTraces.js';
 
 const BUCKET = process.env.MINIO_BUCKET ?? 'lexia-uploads';
-const LANGFUSE_PROJECT_ID = process.env.LANGFUSE_PROJECT_ID ?? 'lexia-core';
 
 /** Un id vacío o con "/" convertiría el prefijo en otro (o en todo el bucket). */
 function assertSafeUserId(userId: string): void {
@@ -17,6 +16,16 @@ function createExternalStores(): ExternalStores {
   const langfuseUrl = process.env.LANGFUSE_DATABASE_URL;
   // Sin LANGFUSE_DATABASE_URL no hay trazas que borrar: no es un fallo.
   const langfuseDb = langfuseUrl ? createDb(langfuseUrl) : null;
+  let projectId: Promise<string> | null = null;
+  const langfuseProject = (db: NonNullable<typeof langfuseDb>) => {
+    projectId ??= resolveLangfuseProjectId(db, process.env.LANGFUSE_PUBLIC_KEY ?? '').catch(
+      (err) => {
+        projectId = null;
+        throw err;
+      },
+    );
+    return projectId;
+  };
 
   return {
     async deleteUploads(userId) {
@@ -38,16 +47,14 @@ function createExternalStores(): ExternalStores {
     async deleteTraces(userId) {
       assertSafeUserId(userId);
       if (!langfuseDb) return;
-      await deleteLangfuseTraces(langfuseDb, { userId }, { projectId: LANGFUSE_PROJECT_ID });
+      const project = await langfuseProject(langfuseDb);
+      await deleteLangfuseTraces(langfuseDb, { userId }, { projectId: project });
     },
 
     async purgeTracesBefore(cutoff) {
       if (!langfuseDb) return 0;
-      return deleteLangfuseTraces(
-        langfuseDb,
-        { before: cutoff },
-        { projectId: LANGFUSE_PROJECT_ID },
-      );
+      const project = await langfuseProject(langfuseDb);
+      return deleteLangfuseTraces(langfuseDb, { before: cutoff }, { projectId: project });
     },
   };
 }

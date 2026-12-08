@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { createDb } from '@lexia/db';
 import { sql } from 'drizzle-orm';
-import { deleteLangfuseTraces } from '../src/privacy/langfuseTraces.js';
+import { deleteLangfuseTraces, resolveLangfuseProjectId } from '../src/privacy/langfuseTraces.js';
 
 // Réplica mínima de las tablas de Langfuse v2 en un esquema propio de la BD de tests, para que
 // la CI (que no tiene Langfuse) pruebe el SQL. La prueba contra el contenedor real es el paso 6.
@@ -56,6 +56,22 @@ describe('Borrado de trazas en la base de datos de Langfuse v2 (SPEC 07)', () =>
         sql`CREATE TABLE ${s}.${sql.identifier(t)} (id text PRIMARY KEY, project_id text NOT NULL, trace_id text)`,
       );
     }
+    await db.execute(
+      sql`CREATE TABLE ${s}.api_keys (id text PRIMARY KEY, public_key text NOT NULL, project_id text NOT NULL)`,
+    );
+    await db.execute(
+      sql`INSERT INTO ${s}.api_keys (id, public_key, project_id) VALUES ('k1', 'pk-lexia', ${PROJECT})`,
+    );
+  });
+
+  it('obtiene el proyecto a partir de la clave pública con la que escribe la app', async () => {
+    expect(await resolveLangfuseProjectId(db, 'pk-lexia', SCHEMA)).toBe(PROJECT);
+  });
+
+  it('si la clave no existe falla, en vez de borrar cero trazas sin avisar', async () => {
+    await expect(resolveLangfuseProjectId(db, 'pk-desconocida', SCHEMA)).rejects.toThrow(
+      /clave pública/,
+    );
   });
 
   afterAll(async () => {

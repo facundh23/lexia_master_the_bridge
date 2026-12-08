@@ -94,7 +94,7 @@ Cada paso es independiente: si Langfuse está caído, la purga de PostgreSQL se 
 
 ### Borrado en Langfuse v2
 
-Langfuse v2 guarda las trazas en su propio PostgreSQL. `observations`, `scores`, `trace_media`, `observation_media` y `dataset_run_items` apuntan a `traces` por `trace_id`, pero sin clave foránea, así que no hay cascada. El borrado es una transacción que, siempre dentro del proyecto `LANGFUSE_PROJECT_ID` (por defecto `lexia-core`):
+Langfuse v2 guarda las trazas en su propio PostgreSQL. `observations`, `scores`, `trace_media`, `observation_media` y `dataset_run_items` apuntan a `traces` por `trace_id`, pero sin clave foránea, así que no hay cascada. El borrado es una transacción que, siempre dentro del proyecto de la app, que se obtiene de la tabla `api_keys` a partir de `LANGFUSE_PUBLIC_KEY` (si la clave no existe, falla y el borrado queda pendiente; un id fijo podría borrar cero trazas sin avisar):
 
 1. Selecciona los ids de las trazas afectadas (por `user_id`, o por `timestamp < corte`).
 2. Borra las filas de esas cinco tablas con esos `trace_id`.
@@ -127,6 +127,20 @@ Si falta `LANGFUSE_DATABASE_URL`, `deleteTraces` y la purga de trazas no hacen n
 - [ ] Un almacén caído no impide el resto de la purga.
 - [ ] La política, la DPIA y el registro de actividades dan los mismos plazos que `RETENTION`, y un test lo comprueba.
 - [ ] R11 queda en riesgo residual bajo en la DPIA.
+
+## Verificación (paso 6)
+
+Prueba real el 2026-12-08 con PostgreSQL, MinIO, Chroma y Langfuse 2.95.11 locales: crear cuenta, subir un archivo, enviar un mensaje al chat y borrar la cuenta.
+
+| Pasada                 | Antes de borrar                    | Después de borrar                      | Resultado                                                            |
+| ---------------------- | ---------------------------------- | -------------------------------------- | -------------------------------------------------------------------- |
+| Todo levantado         | 1 objeto, 1 traza, 2 observaciones | 0, 0, 0                                | `account.deleted` con `pending: []`                                  |
+| MinIO parado al borrar | 1 objeto, 1 traza, 2 observaciones | Cuenta y trazas borradas, objeto sigue | `pending: ["uploads"]`; el worker lo borra al volver MinIO (0 filas) |
+
+Hallazgos de la prueba, ya corregidos:
+
+- **El proyecto de Langfuse no era `lexia-core`.** El proyecto local se creó antes de esa variable de inicialización, así que un id fijo borraba cero trazas sin avisar. Ahora el proyecto sale de `api_keys` por la clave pública y, si no aparece, el borrado falla y queda pendiente.
+- **La subida fallaba en un MinIO nuevo** (`NoSuchBucket`): la ruta no creaba el bucket. Corregido con su test.
 
 ## Decisiones
 
