@@ -17,7 +17,7 @@ async function signUp(
   const res = await app.inject({
     method: 'POST',
     url: '/api/auth/sign-up/email',
-    payload: { email, password: 'TestPassword123!', name: 'Review Test' },
+    payload: { email, password: 'TestPassword123!', name: 'Review Test', acceptedLegal: true },
   });
   const setCookie = res.headers['set-cookie'];
   const cookie = Array.isArray(setCookie) ? setCookie[0]! : (setCookie ?? '');

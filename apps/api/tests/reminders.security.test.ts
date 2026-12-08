@@ -38,7 +38,12 @@ describe('Reminders — security: ownership and auth enforcement', () => {
     const signupA = await app.inject({
       method: 'POST',
       url: '/api/auth/sign-up/email',
-      payload: { email: emailA, password: 'TestPassword123!', name: 'Reminder Sec A' },
+      payload: {
+        email: emailA,
+        password: 'TestPassword123!',
+        name: 'Reminder Sec A',
+        acceptedLegal: true,
+      },
     });
     const hA = signupA.headers['set-cookie'];
     cookieA = Array.isArray(hA) ? hA[0]! : (hA ?? '');
@@ -47,7 +52,12 @@ describe('Reminders — security: ownership and auth enforcement', () => {
     const signupB = await app.inject({
       method: 'POST',
       url: '/api/auth/sign-up/email',
-      payload: { email: emailB, password: 'TestPassword456!', name: 'Reminder Sec B' },
+      payload: {
+        email: emailB,
+        password: 'TestPassword456!',
+        name: 'Reminder Sec B',
+        acceptedLegal: true,
+      },
     });
     const hB = signupB.headers['set-cookie'];
     cookieB = Array.isArray(hB) ? hB[0]! : (hB ?? '');

@@ -2,6 +2,7 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { createDb, schema } from '@lexia/db';
 import { mailer } from './mailer.js';
+import { LEGAL_VERSION } from './legal.js';
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error('DATABASE_URL is required');
@@ -45,6 +46,23 @@ export const auth = betterAuth({
       });
     },
     autoSignInAfterVerification: true,
+  },
+  user: {
+    additionalFields: {
+      // input: false — el cliente no puede escribirlos; los sella el hook de abajo.
+      legalAcceptedAt: { type: 'date', required: false, input: false },
+      legalVersion: { type: 'string', required: false, input: false },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        // El único alta es sign-up/email, y requireLegalAcceptance ya exigió la aceptación.
+        before: async (user) => ({
+          data: { ...user, legalAcceptedAt: new Date(), legalVersion: LEGAL_VERSION },
+        }),
+      },
+    },
   },
   trustedOrigins: [
     'http://localhost:3000',

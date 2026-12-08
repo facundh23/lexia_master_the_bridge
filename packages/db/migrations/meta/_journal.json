@@ -64,6 +64,13 @@
       "when": 1796752155676,
       "tag": "0008_chubby_kronos",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796753065190,
+      "tag": "0009_funny_solo",
+      "breakpoints": true
     }
   ]
 }

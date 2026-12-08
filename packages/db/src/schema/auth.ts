@@ -9,6 +9,9 @@ export const users = pgTable('users', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   role: text('role').notNull().default('user'),
+  // Aceptación de los términos y la política al registrarse (SPEC 06). La sella el servidor.
+  legalAcceptedAt: timestamp('legal_accepted_at', { withTimezone: true }),
+  legalVersion: text('legal_version'),
 });
 
 export const sessions = pgTable('sessions', {

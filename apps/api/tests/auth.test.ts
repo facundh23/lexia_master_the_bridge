@@ -29,6 +29,7 @@ describe('Better Auth integration', () => {
         email: testEmail,
         password: 'CorrectHorseBatteryStaple9!',
         name: 'Test User',
+        acceptedLegal: true,
       },
     });
 

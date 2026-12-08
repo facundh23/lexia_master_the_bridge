@@ -38,7 +38,12 @@ describe('POST /api/conversations/:id/messages/stream', () => {
     const signup = await app.inject({
       method: 'POST',
       url: '/api/auth/sign-up/email',
-      payload: { email: testEmail, password: 'TestPassword123!', name: 'Stream Test' },
+      payload: {
+        email: testEmail,
+        password: 'TestPassword123!',
+        name: 'Stream Test',
+        acceptedLegal: true,
+      },
     });
     const setCookie = signup.headers['set-cookie'];
     sessionCookie = Array.isArray(setCookie) ? setCookie[0]! : (setCookie ?? '');

@@ -20,6 +20,7 @@ import { mcpRoute } from './routes/mcp.js';
 import { auth } from './auth.js';
 import multipart from '@fastify/multipart';
 import { hibpPasswordCheck } from './middleware/hibpCheck.js';
+import { requireLegalAcceptance } from './middleware/legalAcceptance.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function handleAuthRequest(request: any, reply: any) {
@@ -89,10 +90,10 @@ export async function buildServer(): Promise<FastifyInstance> {
 
   await app.register(patRoute);
 
-  // Auth routes con rate limits específicos y HIBP check en sign-up
+  // Auth routes con rate limits específicos; el registro exige la aceptación legal y pasa HIBP
   app.post('/api/auth/sign-up/email', {
     config: { rateLimit: { max: 10, timeWindow: '1 hour' } },
-    preHandler: [hibpPasswordCheck],
+    preHandler: [requireLegalAcceptance, hibpPasswordCheck],
     handler: handleAuthRequest,
   });
 
