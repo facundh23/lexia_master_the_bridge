@@ -17,6 +17,8 @@ export interface OrchestratorInput {
   caseData?: CaseData;
   /** Dato de la base (no del LLM): el usuario tiene un simulacro CCSE con preguntas pendientes. */
   hasActiveCcseAttempt?: boolean;
+  /** Salta el triage y ejecuta esta ruta. Solo lo usa el canal MCP de búsqueda (SPEC 05). */
+  forcedRoute?: 'normativa';
 }
 
 export interface OrchestratorOutput {

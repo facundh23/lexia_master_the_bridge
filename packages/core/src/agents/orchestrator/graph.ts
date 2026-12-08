@@ -3,7 +3,12 @@ import { runNormativaAgent } from '../normativa/agent.js';
 import { runEligibilityAgent } from '../eligibility/agent.js';
 import { runValidatorAgent } from '../validator/index.js';
 import { runCcseAgent } from '../ccse/chatAgent.js';
-import type { OrchestratorHooks, OrchestratorInput, OrchestratorOutput } from './state.js';
+import type {
+  OrchestratorHooks,
+  OrchestratorInput,
+  OrchestratorOutput,
+  StreamStatus,
+} from './state.js';
 
 const OUT_OF_SCOPE_RESPONSE =
   'Lo siento, tu pregunta está fuera del ámbito de información de Lexia. Estoy especializado en la obtención de la nacionalidad española por residencia. Para otras consultas migratorias te recomiendo contactar con CEAR (cear.es), Cruz Roja o un abogado especializado en extranjería.\n\n---\nℹ️ *Lexia es un asistente informativo. NO sustituye el asesoramiento jurídico de un abogado o gestor habilitado.*';
@@ -11,11 +16,61 @@ const OUT_OF_SCOPE_RESPONSE =
 const VALIDATOR_REJECTION_RESPONSE =
   'No puedo proporcionar esa información de forma adecuada en este momento. Para consultas sobre la nacionalidad española por residencia, te recomiendo revisar el portal del Ministerio de Justicia (mjusticia.gob.es) o consultar con un abogado especializado en extranjería.\n\n---\nℹ️ *Lexia es un asistente informativo. NO sustituye el asesoramiento jurídico de un abogado o gestor habilitado.*';
 
+/**
+ * Ruta normativa: agente → validator → un reintento con recordatorio de cita → rechazo fail-secure.
+ * La usan el triage y la ruta fija del canal MCP, para que los dos ejecuten el mismo código.
+ */
+async function runNormativaRoute(
+  input: OrchestratorInput,
+  query: string,
+  onStatus?: (status: StreamStatus) => void,
+): Promise<OrchestratorOutput> {
+  onStatus?.('searching');
+  const result = await runNormativaAgent({
+    content: query,
+    conversationHistory: input.conversationHistory,
+    userId: input.userId,
+    vertical: input.vertical,
+  });
+  console.log('[orchestrator:normativa] response:', result.response.slice(0, 200));
+  onStatus?.('validating');
+  const validation = await runValidatorAgent(result.response, 'normativa');
+  console.log(
+    '[orchestrator:normativa] validation result:',
+    validation.valid,
+    '—',
+    validation.reason,
+  );
+  if (validation.valid) {
+    return { response: result.response, citations: result.citations, route: 'normativa' };
+  }
+
+  console.log('[orchestrator:normativa] retrying with citation reminder...');
+  onStatus?.('retrying');
+  const retry = await runNormativaAgent({
+    content: query,
+    conversationHistory: input.conversationHistory,
+    userId: input.userId,
+    vertical: input.vertical,
+    forceRetryWithCitationReminder: true,
+  });
+  onStatus?.('validating');
+  const validation2 = await runValidatorAgent(retry.response, 'normativa');
+  if (!validation2.valid) {
+    console.log('[orchestrator:normativa] retry also failed:', validation2.reason);
+    return { response: VALIDATOR_REJECTION_RESPONSE, citations: [], route: 'normativa' };
+  }
+  return { response: retry.response, citations: retry.citations, route: 'normativa' };
+}
+
 export async function runOrchestrator(
   input: OrchestratorInput,
   hooks: OrchestratorHooks = {},
 ): Promise<OrchestratorOutput> {
   const { onStatus } = hooks;
+  // Canal MCP: la tool ya dice qué ruta quiere; sin triage ni subQuery (SPEC 05).
+  if (input.forcedRoute === 'normativa') return runNormativaRoute(input, input.content, onStatus);
+
   onStatus?.('analyzing');
   let triage: Awaited<ReturnType<typeof triageQuery>>;
   try {
@@ -26,43 +81,8 @@ export async function runOrchestrator(
   }
 
   switch (triage!.route) {
-    case 'normativa': {
-      onStatus?.('searching');
-      const result = await runNormativaAgent({
-        content: triage.subQuery,
-        conversationHistory: input.conversationHistory,
-        userId: input.userId,
-        vertical: input.vertical,
-      });
-      console.log('[orchestrator:normativa] response:', result.response.slice(0, 200));
-      onStatus?.('validating');
-      const validation = await runValidatorAgent(result.response, 'normativa');
-      console.log(
-        '[orchestrator:normativa] validation result:',
-        validation.valid,
-        '—',
-        validation.reason,
-      );
-      if (!validation.valid) {
-        console.log('[orchestrator:normativa] retrying with citation reminder...');
-        onStatus?.('retrying');
-        const retry = await runNormativaAgent({
-          content: triage.subQuery,
-          conversationHistory: input.conversationHistory,
-          userId: input.userId,
-          vertical: input.vertical,
-          forceRetryWithCitationReminder: true,
-        });
-        onStatus?.('validating');
-        const validation2 = await runValidatorAgent(retry.response, 'normativa');
-        if (!validation2.valid) {
-          console.log('[orchestrator:normativa] retry also failed:', validation2.reason);
-          return { response: VALIDATOR_REJECTION_RESPONSE, citations: [], route: 'normativa' };
-        }
-        return { response: retry.response, citations: retry.citations, route: 'normativa' };
-      }
-      return { response: result.response, citations: result.citations, route: 'normativa' };
-    }
+    case 'normativa':
+      return runNormativaRoute(input, triage.subQuery, onStatus);
 
     case 'eligibility': {
       onStatus?.('evaluating');

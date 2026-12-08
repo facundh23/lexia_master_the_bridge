@@ -80,6 +80,8 @@ export interface LexiaCoreInput {
   caseData?: CaseData;
   /** Conversación del mensaje. Sin ella no se crean solicitudes de revisión (no habría qué revisar). */
   conversationId?: string;
+  /** Salta el triage y ejecuta esta ruta. Solo lo usa el canal MCP de búsqueda (SPEC 05). */
+  forcedRoute?: 'normativa';
 }
 
 export interface LexiaCoreResult {
@@ -145,7 +147,9 @@ export async function runLexiaCoreStream(
       userId: input.userId,
       vertical: input.vertical,
       caseData: input.caseData,
-      hasActiveCcseAttempt: await hasActiveCcseAttempt(input.userId),
+      // El flag solo sirve al triage: con ruta fija no se consulta la base.
+      hasActiveCcseAttempt: input.forcedRoute ? false : await hasActiveCcseAttempt(input.userId),
+      ...(input.forcedRoute && { forcedRoute: input.forcedRoute }),
     },
     { onStatus },
   );
@@ -243,7 +247,9 @@ export async function runLexiaCore(input: LexiaCoreInput): Promise<LexiaCoreResu
     userId: input.userId,
     vertical: input.vertical,
     caseData: input.caseData,
-    hasActiveCcseAttempt: await hasActiveCcseAttempt(input.userId),
+    // El flag solo sirve al triage: con ruta fija no se consulta la base.
+    hasActiveCcseAttempt: input.forcedRoute ? false : await hasActiveCcseAttempt(input.userId),
+    ...(input.forcedRoute && { forcedRoute: input.forcedRoute }),
   });
   orchSpan.end({
     route: orchestratorResult.route,
