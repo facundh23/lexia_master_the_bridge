@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { signOut } from '@/lib/auth-client';
+import { LegalLinks } from '@/components/LegalLinks';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { data: session, isPending } = useSession();
@@ -45,6 +46,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Link href="/quiz" className="text-gray-600 hover:text-gray-900">
           Simulacro CCSE
         </Link>
+        <LegalLinks className="ml-auto items-center" />
       </nav>
       <main className="flex-1">{children}</main>
     </div>

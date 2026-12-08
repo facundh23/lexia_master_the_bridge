@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AiNotice } from '@/components/AiNotice';
+import { LegalFooter } from '@/components/LegalLinks';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -48,54 +49,57 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>{mode === 'signin' ? 'Iniciá sesión' : 'Crear cuenta'}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-            {mode === 'signup' && <AiNotice />}
-            {mode === 'signup' && (
+    <div className="min-h-screen flex flex-col">
+      <main className="flex-1 flex items-center justify-center p-4">
+        <Card className="w-full max-w-sm">
+          <CardHeader>
+            <CardTitle>{mode === 'signin' ? 'Iniciá sesión' : 'Crear cuenta'}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+              {mode === 'signup' && <AiNotice />}
+              {mode === 'signup' && (
+                <Input
+                  placeholder="Nombre"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                />
+              )}
               <Input
-                placeholder="Nombre"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                type="email"
+                placeholder="Email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required
               />
-            )}
-            <Input
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-            <Input
-              type="password"
-              placeholder="Contraseña (mín. 12 caracteres)"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={12}
-              required
-            />
-            {error && <p className="text-sm text-red-600">{error}</p>}
-            {info && <p className="text-sm text-green-700">{info}</p>}
-            <Button type="submit" disabled={loading}>
-              {loading ? 'Cargando...' : mode === 'signin' ? 'Entrar' : 'Crear cuenta'}
-            </Button>
-            <button
-              type="button"
-              className="text-sm text-gray-500 underline"
-              onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
-            >
-              {mode === 'signin'
-                ? '¿No tenés cuenta? Registrate'
-                : '¿Ya tenés cuenta? Iniciá sesión'}
-            </button>
-          </form>
-        </CardContent>
-      </Card>
-    </main>
+              <Input
+                type="password"
+                placeholder="Contraseña (mín. 12 caracteres)"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                minLength={12}
+                required
+              />
+              {error && <p className="text-sm text-red-600">{error}</p>}
+              {info && <p className="text-sm text-green-700">{info}</p>}
+              <Button type="submit" disabled={loading}>
+                {loading ? 'Cargando...' : mode === 'signin' ? 'Entrar' : 'Crear cuenta'}
+              </Button>
+              <button
+                type="button"
+                className="text-sm text-gray-500 underline"
+                onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
+              >
+                {mode === 'signin'
+                  ? '¿No tenés cuenta? Registrate'
+                  : '¿Ya tenés cuenta? Iniciá sesión'}
+              </button>
+            </form>
+          </CardContent>
+        </Card>
+      </main>
+      <LegalFooter />
+    </div>
   );
 }
