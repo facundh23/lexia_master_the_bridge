@@ -156,7 +156,7 @@ Rama: `spec-06-clasificacion-ai-act-y-privacidad`. Cada paso es un commit que de
 
 ## Criterios de aceptación
 
-- [ ] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI.
+- [x] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI.
 - [x] Ningún documento de `docs/` dice que Lexia es de alto riesgo, ni cita el "Anexo III, punto 1".
 - [x] La clasificación analiza los arts. 5, 6 (con los anexos I y III), 50.1, 50.2, 50.4 y 4, con roles correctos y las fechas del Reglamento 2026/1744 verificadas en EUR-Lex.
 - [x] Una respuesta del LLM sale con `aiGenerated: true` en JSON, SSE, MCP y en el HTML; una respuesta fija sale con `aiGenerated: false`.
