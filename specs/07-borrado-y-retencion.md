@@ -1,6 +1,6 @@
 # SPEC 07 — Borrado completo de la cuenta y plazos de retención
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 06 (mergeado en `main`, commit `96c6312`)
 > **Fecha:** 2026-12-08
 > **Objetivo:** Cerrar el riesgo R11 de la DPIA. Al borrar la cuenta se borran también los datos que viven fuera de PostgreSQL, y los datos que se conservan por seguridad o calidad tienen un plazo que el código aplica de verdad.
@@ -121,12 +121,12 @@ Si falta `LANGFUSE_DATABASE_URL`, `deleteTraces` y la purga de trazas no hacen n
 ## Criterios de aceptación
 
 - [ ] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI.
-- [ ] Al borrar la cuenta no queda en MinIO ningún objeto con el prefijo `<userId>/`, ni en Langfuse ninguna traza con su `userId` (comprobado en la prueba real).
-- [ ] Si un almacén externo falla, la cuenta se borra igual (204), queda una fila en `pending_erasures` y el worker la resuelve cuando el almacén vuelve.
-- [ ] La purga borra el audit log de más de un año, las trazas de más de 90 días y las sesiones y verificaciones caducadas, y conserva lo demás.
-- [ ] Un almacén caído no impide el resto de la purga.
-- [ ] La política, la DPIA y el registro de actividades dan los mismos plazos que `RETENTION`, y un test lo comprueba.
-- [ ] R11 queda en riesgo residual bajo en la DPIA.
+- [x] Al borrar la cuenta no queda en MinIO ningún objeto con el prefijo `<userId>/`, ni en Langfuse ninguna traza con su `userId` (comprobado en la prueba real).
+- [x] Si un almacén externo falla, la cuenta se borra igual (204), queda una fila en `pending_erasures` y el worker la resuelve cuando el almacén vuelve.
+- [x] La purga borra el audit log de más de un año, las trazas de más de 90 días y las sesiones y verificaciones caducadas, y conserva lo demás.
+- [x] Un almacén caído no impide el resto de la purga.
+- [x] La política, la DPIA y el registro de actividades dan los mismos plazos que `RETENTION`, y un test lo comprueba.
+- [x] R11 queda en riesgo residual bajo en la DPIA.
 
 ## Verificación (paso 6)
 
