@@ -24,7 +24,12 @@ describe('Cases — security: mass assignment, ownership, and auth enforcement',
     const signupA = await app.inject({
       method: 'POST',
       url: '/api/auth/sign-up/email',
-      payload: { email: emailA, password: 'TestPassword123!', name: 'Security Test A' },
+      payload: {
+        email: emailA,
+        password: 'TestPassword123!',
+        name: 'Security Test A',
+        acceptedLegal: true,
+      },
     });
     const cookieHeaderA = signupA.headers['set-cookie'];
     cookieA = Array.isArray(cookieHeaderA) ? cookieHeaderA[0]! : (cookieHeaderA ?? '');
@@ -33,7 +38,12 @@ describe('Cases — security: mass assignment, ownership, and auth enforcement',
     const signupB = await app.inject({
       method: 'POST',
       url: '/api/auth/sign-up/email',
-      payload: { email: emailB, password: 'TestPassword456!', name: 'Security Test B' },
+      payload: {
+        email: emailB,
+        password: 'TestPassword456!',
+        name: 'Security Test B',
+        acceptedLegal: true,
+      },
     });
     const cookieHeaderB = signupB.headers['set-cookie'];
     cookieB = Array.isArray(cookieHeaderB) ? cookieHeaderB[0]! : (cookieHeaderB ?? '');

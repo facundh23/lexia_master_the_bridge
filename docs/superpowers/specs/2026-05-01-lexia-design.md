@@ -802,24 +802,13 @@ Tier 0 — INTOCABLE
 
 ### 9.1 AI Act risk classification
 
-**Lexia se clasifica como sistema de RIESGO LIMITADO** bajo Article 50 del AI Act (transparency obligations).
+> **Actualizado el 2026-12-08 (SPEC 06).** La versión vigente es `docs/compliance/ai_act_risk_classification.md` v1.0. Resumen:
 
-**Justificación de NO ser high-risk** (Annex III):
-
-- Annex III ítem 7 ("AI systems intended to be used by competent public authorities... in the management of migration, asylum and border control") aplica a **autoridades públicas**, no a herramientas privadas para individuos.
-- Lexia es B2C (uso privado) y B2B no-autoridad (gestores privados via MCP).
-- Lexia no toma decisiones administrativas — es informativa.
-
-**Roles bajo AI Act**:
-
-- **Provider de Lexia** (sistema de IA en sí): obligaciones de technical documentation, post-market monitoring, transparency, conformity assessment.
-- **Deployer de Claude / GPT** (modelos de terceros usados internamente): no hace fine-tuning sustancial → no cae en trampa Deployer-to-Provider.
-
-**Article 50 obligations cumplidas**:
-
-- Disclosure "soy IA" al inicio de cada conversación
-- Privacy policy explicita uso de IA
-- Onboarding lo aclara antes del primer chat
+- **No es de alto riesgo.** El Anexo III, punto 7 (migración, asilo y fronteras) solo cubre sistemas usados por autoridades públicas o en su nombre. Lexia es B2C y B2B para profesionales privados, y no toma decisiones administrativas.
+- **Roles:** Lexia es **proveedor** del sistema de IA. Anthropic y OpenAI son proveedores de los modelos de uso general que integra (sin ajuste fino). Los profesionales del canal MCP son responsables del despliegue.
+- **Art. 50.1:** aviso de IA en la portada, en el registro y en el primer mensaje de cada conversación.
+- **Art. 50.2:** marca legible por máquina del texto generado (`aiGenerated`). El apartado cubre también el texto.
+- **Fechas** (Reglamento (UE) 2026/1744): el art. 50 aplica desde el 2 de agosto de 2026; el alto riesgo del Anexo III, desde el 2 de diciembre de 2027.
 
 ### 9.2 GDPR compliance
 

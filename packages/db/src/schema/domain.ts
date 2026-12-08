@@ -50,6 +50,8 @@ export const messages = pgTable(
     content: text('content').notNull(),
     citations: json('citations').$type<string[]>().default([]),
     traceId: text('trace_id'),
+    // AI Act art. 50.2: el contenido lo generó un LLM. Los textos fijos (saludo, bloqueos) no.
+    aiGenerated: boolean('ai_generated').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({

@@ -31,6 +31,7 @@ describe('HIBP password check', () => {
         email: 'hibp@lexia.local',
         password: 'password123',
         name: 'HIBP Test',
+        acceptedLegal: true,
       },
     });
 
@@ -46,6 +47,7 @@ describe('HIBP password check', () => {
         email: `safe-${Date.now()}@lexia.local`,
         password: 'SafeUniquePassword999!',
         name: 'Safe User',
+        acceptedLegal: true,
       },
     });
 

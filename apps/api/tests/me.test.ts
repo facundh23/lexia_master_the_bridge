@@ -19,7 +19,12 @@ describe('GET /api/me', () => {
     const signup = await app.inject({
       method: 'POST',
       url: '/api/auth/sign-up/email',
-      payload: { email: testEmail, password: 'TestPassword123!', name: 'Me Test' },
+      payload: {
+        email: testEmail,
+        password: 'TestPassword123!',
+        name: 'Me Test',
+        acceptedLegal: true,
+      },
     });
     const setCookie = signup.headers['set-cookie'];
     sessionCookie = Array.isArray(setCookie) ? setCookie[0]! : (setCookie ?? '');

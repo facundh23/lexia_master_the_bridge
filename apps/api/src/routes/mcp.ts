@@ -82,6 +82,7 @@ export const mcpRoute: FastifyPluginAsync = async (app) => {
       citations: result.citations,
       blocked: result.blocked,
       ...(result.blockReason && { blockReason: result.blockReason }),
+      aiGenerated: result.aiGenerated,
       surface: 'mcp',
     };
   });

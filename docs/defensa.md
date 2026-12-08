@@ -117,7 +117,7 @@ curl -X POST http://localhost:4000/api/auth/pat \
 
 **"¿Cumple el AI Act?"**
 
-> Clasificado como Riesgo Limitado (Art. 50) por transparency obligation. No es High-Risk porque no es un sistema de decisión de autoridades públicas (Annex III item 7). El disclosure "soy IA" está implementado en el primer mensaje de cada conversación.
+> No es de alto riesgo: el punto 7 del Anexo III solo cubre sistemas usados por autoridades públicas o en su nombre, y Lexia la usan particulares y profesionales privados para informarse. Le aplica el art. 50: aviso de IA antes de la primera interacción (50.1) y marca legible por máquina del texto generado (50.2, que también cubre el texto). Análisis completo en `docs/compliance/ai_act_risk_classification.md`.
 
 **"¿Por qué LangGraph y no un agente simple?"**
 

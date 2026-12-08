@@ -38,7 +38,12 @@ describe('POST /api/conversations/:id/messages/stream', () => {
     const signup = await app.inject({
       method: 'POST',
       url: '/api/auth/sign-up/email',
-      payload: { email: testEmail, password: 'TestPassword123!', name: 'Stream Test' },
+      payload: {
+        email: testEmail,
+        password: 'TestPassword123!',
+        name: 'Stream Test',
+        acceptedLegal: true,
+      },
     });
     const setCookie = signup.headers['set-cookie'];
     sessionCookie = Array.isArray(setCookie) ? setCookie[0]! : (setCookie ?? '');
@@ -143,6 +148,36 @@ describe('POST /api/conversations/:id/messages/stream', () => {
 
     expect(events.map((e) => e.type)).toEqual(['token', 'replace', 'done']);
     expect(events[1]).toMatchObject({ type: 'replace', content: withCrisisBlock });
+  });
+
+  it('el evento done lleva la marca de contenido generado y se persiste (AI Act art. 50.2)', async () => {
+    vi.mocked(runLexiaCoreStream).mockImplementation(async (_input, onToken) => {
+      onToken(VALIDATED);
+      return {
+        response: VALIDATED,
+        blocked: false,
+        citations: [],
+        route: 'normativa',
+        aiGenerated: true,
+      };
+    });
+    const events = await postStream();
+    const done = events.find((e) => e.type === 'done')!;
+    expect(done.aiGenerated).toBe(true);
+    const [row] = await db
+      .select({ aiGenerated: schema.messages.aiGenerated })
+      .from(schema.messages)
+      .where(eq(schema.messages.id, done.assistantMessageId as string));
+    expect(row!.aiGenerated).toBe(true);
+  });
+
+  it('una respuesta fija sale con aiGenerated: false en done', async () => {
+    vi.mocked(runLexiaCoreStream).mockImplementation(async (_input, onToken) => {
+      onToken('texto fijo');
+      return { response: 'texto fijo', blocked: true, citations: [], aiGenerated: false };
+    });
+    const events = await postStream();
+    expect(events.find((e) => e.type === 'done')!.aiGenerated).toBe(false);
   });
 
   it('envía error si el core falla', async () => {

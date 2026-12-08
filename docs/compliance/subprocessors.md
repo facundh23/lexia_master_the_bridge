@@ -1,37 +1,36 @@
 # Subprocesadores — Lexia
 
-**Versión:** 0.1.0  
-**Fecha:** 2026-05-14  
-**Estado:** Draft — pendiente validación de SCCs antes de deploy en producción
+**Versión:** 1.0
+**Fecha:** 2026-12-08 (v0.1.0: 2026-05-14)
 
-## Lista de subprocesadores
+Lista según el código actual. La política de privacidad (`docs/legal/privacy_policy.md`, sección 4) publica la misma información.
 
-| Subprocesador           | País / Región         | Finalidad                                   | Transferencia internacional | SCC / Mecanismo                                     |
-| ----------------------- | --------------------- | ------------------------------------------- | --------------------------- | --------------------------------------------------- |
-| **Anthropic, PBC**      | EE.UU.                | LLM primario (Claude Sonnet 4.6, Haiku 4.5) | Sí — EE.UU. → UE            | SCCs vigentes (Anthropic Data Processing Agreement) |
-| **OpenAI, LLC**         | EE.UU.                | LLM fallback + embeddings                   | Sí — EE.UU. → UE            | SCCs vigentes (OpenAI Data Processing Agreement)    |
-| **Hetzner Online GmbH** | Alemania (EU)         | Hosting VPS (Fase 8)                        | No (EU-only)                | RGPD Art. 3 — sede en UE                            |
-| **Backblaze, Inc.**     | EE.UU. (región EU B2) | Backups (Fase 8)                            | Sí (si región EU)           | SCCs / EU region clause                             |
-| **Resend / Postmark**   | TBD — decidir en F1   | Email transaccional                         | Posible                     | Verificar DPA del proveedor elegido                 |
+## En uso
 
-## Notas de cumplimiento
+| Subprocesador  | País           | Finalidad                                                              | Transferencia internacional | Mecanismo                                       |
+| -------------- | -------------- | ---------------------------------------------------------------------- | --------------------------- | ----------------------------------------------- |
+| Anthropic, PBC | Estados Unidos | Modelo de lenguaje de todos los agentes (Claude Haiku 4.5 por defecto) | Sí                          | Cláusulas contractuales tipo (DPA de Anthropic) |
 
-1. **Anthropic SCCs**: verificar que el DPA de Anthropic cubre a proyectos académicos
-   y que las SCCs actuales (post-Schrems II) están en vigor. URL: anthropic.com/privacy
+Se ejecutan en la infraestructura de Lexia y no son terceros: PostgreSQL, Chroma (buscador vectorial), MinIO (archivos), Langfuse (trazas) y el modelo de embeddings local (`EMBEDDING_PROVIDER=local`, el valor por defecto).
 
-2. **OpenAI SCCs**: ídem. URL: openai.com/policies/privacy-policy
+## Opcionales (no se usan en la configuración por defecto)
 
-3. **Email transaccional**: se debe elegir entre Resend y Postmark antes del primer
-   deploy con usuarios reales. Priorizar proveedor con sede o región de procesamiento en EU.
-   Resend tiene servidores EU; Postmark ofrece región EU.
+| Subprocesador | Cuándo se usaría                                  | Requisito antes de activarlo                              |
+| ------------- | ------------------------------------------------- | --------------------------------------------------------- |
+| OpenAI, LLC   | Solo con `EMBEDDING_PROVIDER=openai` (embeddings) | DPA, evaluación de la transferencia y alta en la política |
 
-4. **Subprocesadores de Chroma** (self-hosted en Docker): no aplica — no hay transferencia
-   de datos a terceros.
+El código no tiene un modelo de lenguaje de respaldo de OpenAI. La versión 0.1.0 de este documento y la DPIA v1.1 lo daban por hecho.
 
-## Pendiente (antes de producción)
+## Previstos para producción
 
-- [ ] Firmar / verificar DPA con Anthropic
-- [ ] Firmar / verificar DPA con OpenAI
-- [ ] Elegir y documentar proveedor de email transaccional
-- [ ] Añadir cláusula de subprocesadores a la Privacy Policy publicada
-- [ ] Transfer Impact Assessment para Anthropic y OpenAI
+| Subprocesador               | Finalidad              | Pendiente                                                           |
+| --------------------------- | ---------------------- | ------------------------------------------------------------------- |
+| Hetzner Online GmbH (UE)    | Hosting                | Contrato de encargo del tratamiento                                 |
+| Backblaze (región UE)       | Copias de seguridad    | Confirmar región UE y DPA                                           |
+| Proveedor de email por SMTP | Emails de verificación | Elegir proveedor con procesamiento en la UE (hoy, MailHog en local) |
+
+## Pendiente antes de producción
+
+- [ ] Firmar o verificar el DPA con Anthropic y documentar la evaluación de la transferencia.
+- [ ] Elegir el proveedor de email y añadirlo a la política de privacidad.
+- [ ] Contratos con Hetzner y Backblaze.

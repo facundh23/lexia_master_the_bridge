@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { MessageList } from '@/components/chat/MessageList';
 import { MessageInput } from '@/components/chat/MessageInput';
 import { Disclaimer } from '@/components/Disclaimer';
@@ -10,6 +10,8 @@ interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  /** AI Act art. 50.2: lo generó un LLM (llega en el evento done). */
+  aiGenerated?: boolean;
 }
 
 type StreamStatus =
@@ -39,6 +41,7 @@ type SseEvent =
       assistantMessageId: string;
       citations: string[];
       route: string;
+      aiGenerated: boolean;
     }
   | { type: 'error'; message: string };
 
@@ -48,7 +51,13 @@ export default function ChatPage() {
   const [loading, setLoading] = useState(false);
   const [statusLabel, setStatusLabel] = useState<string | null>(null);
 
+  // En desarrollo, React ejecuta los efectos dos veces (modo estricto) y se creaban dos
+  // conversaciones, una huérfana. El ref sobrevive a ese doble montaje.
+  const creatingConversation = useRef(false);
+
   useEffect(() => {
+    if (creatingConversation.current) return;
+    creatingConversation.current = true;
     fetch('/api/conversations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -56,7 +65,11 @@ export default function ChatPage() {
       body: JSON.stringify({ title: 'Nueva consulta' }),
     })
       .then((r) => r.json())
-      .then((data: { id: string }) => setConversationId(data.id))
+      .then((data: { id: string; greeting?: Message }) => {
+        setConversationId(data.id);
+        // AI Act art. 50.1: el aviso de IA se muestra antes de la primera consulta.
+        if (data.greeting) setMessages([{ ...data.greeting, aiGenerated: false }]);
+      })
       .catch(console.error);
   }, []);
 
@@ -142,12 +155,12 @@ export default function ChatPage() {
       await reveal.done();
 
       if (doneEvent) {
-        const { userMessageId, assistantMessageId } = doneEvent;
+        const { userMessageId, assistantMessageId, aiGenerated } = doneEvent;
         // Replace temp IDs with the real DB IDs
         setMessages((prev) =>
           prev.map((m) => {
             if (m.id === tempUserId) return { ...m, id: userMessageId };
-            if (m.id === tempAssistantId) return { ...m, id: assistantMessageId };
+            if (m.id === tempAssistantId) return { ...m, id: assistantMessageId, aiGenerated };
             return m;
           }),
         );

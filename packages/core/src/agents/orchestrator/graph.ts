@@ -42,7 +42,12 @@ async function runNormativaRoute(
     validation.reason,
   );
   if (validation.valid) {
-    return { response: result.response, citations: result.citations, route: 'normativa' };
+    return {
+      response: result.response,
+      citations: result.citations,
+      route: 'normativa',
+      aiGenerated: true,
+    };
   }
 
   console.log('[orchestrator:normativa] retrying with citation reminder...');
@@ -58,9 +63,19 @@ async function runNormativaRoute(
   const validation2 = await runValidatorAgent(retry.response, 'normativa');
   if (!validation2.valid) {
     console.log('[orchestrator:normativa] retry also failed:', validation2.reason);
-    return { response: VALIDATOR_REJECTION_RESPONSE, citations: [], route: 'normativa' };
+    return {
+      response: VALIDATOR_REJECTION_RESPONSE,
+      citations: [],
+      route: 'normativa',
+      aiGenerated: false,
+    };
   }
-  return { response: retry.response, citations: retry.citations, route: 'normativa' };
+  return {
+    response: retry.response,
+    citations: retry.citations,
+    route: 'normativa',
+    aiGenerated: true,
+  };
 }
 
 export async function runOrchestrator(
@@ -77,7 +92,12 @@ export async function runOrchestrator(
     triage = await triageQuery(input);
   } catch (err) {
     console.error('[orchestrator] triage error:', String(err));
-    return { response: VALIDATOR_REJECTION_RESPONSE, citations: [], route: 'normativa' };
+    return {
+      response: VALIDATOR_REJECTION_RESPONSE,
+      citations: [],
+      route: 'normativa',
+      aiGenerated: false,
+    };
   }
 
   switch (triage!.route) {
@@ -108,12 +128,18 @@ export async function runOrchestrator(
         const validation2 = await runValidatorAgent(retry.response, 'eligibility');
         if (!validation2.valid) {
           console.log('[orchestrator:eligibility] retry also failed:', validation2.reason);
-          return { response: VALIDATOR_REJECTION_RESPONSE, citations: [], route: 'eligibility' };
+          return {
+            response: VALIDATOR_REJECTION_RESPONSE,
+            citations: [],
+            route: 'eligibility',
+            aiGenerated: false,
+          };
         }
         return {
           response: retry.response,
           citations: retry.citations,
           route: 'eligibility',
+          aiGenerated: true,
           ...(retry.eligibility && { eligibility: retry.eligibility }),
         };
       }
@@ -121,6 +147,7 @@ export async function runOrchestrator(
         response: result.response,
         citations: result.citations,
         route: 'eligibility',
+        aiGenerated: true,
         ...(result.eligibility && { eligibility: result.eligibility }),
       };
     }
@@ -135,11 +162,21 @@ export async function runOrchestrator(
         userId: input.userId,
         conversationHistory: input.conversationHistory,
       });
-      return { response: result.response, citations: result.citations, route: 'ccse' };
+      return {
+        response: result.response,
+        citations: result.citations,
+        route: 'ccse',
+        aiGenerated: true,
+      };
     }
 
     case 'out_of_scope':
     default:
-      return { response: OUT_OF_SCOPE_RESPONSE, citations: [], route: 'out_of_scope' };
+      return {
+        response: OUT_OF_SCOPE_RESPONSE,
+        citations: [],
+        route: 'out_of_scope',
+        aiGenerated: false,
+      };
   }
 }

@@ -21,7 +21,12 @@ describe('CCSE API — intentos', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/auth/sign-up/email',
-      payload: { email: address, password: 'TestPassword123!', name: 'CCSE Test' },
+      payload: {
+        email: address,
+        password: 'TestPassword123!',
+        name: 'CCSE Test',
+        acceptedLegal: true,
+      },
     });
     const setCookie = res.headers['set-cookie'];
     return Array.isArray(setCookie) ? setCookie[0]! : (setCookie ?? '');

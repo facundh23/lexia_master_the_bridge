@@ -122,6 +122,7 @@ export const messagesRoute: FastifyPluginAsync = async (app) => {
           content: lexiaResult.response,
           citations: lexiaResult.citations,
           traceId: lexiaResult.traceId ?? null,
+          aiGenerated: lexiaResult.aiGenerated,
         })
         .returning();
 
@@ -130,7 +131,10 @@ export const messagesRoute: FastifyPluginAsync = async (app) => {
         .set({ updatedAt: new Date() })
         .where(eq(schema.conversations.id, conversationId));
 
-      return reply.send({ userMessage, assistantMessage, route: lexiaResult.route });
+      // AI Act art. 50.2: marca legible por máquina, también en la cabecera.
+      return reply
+        .header('X-AI-Generated', String(lexiaResult.aiGenerated))
+        .send({ userMessage, assistantMessage, route: lexiaResult.route });
     },
   );
 
@@ -263,6 +267,7 @@ export const messagesRoute: FastifyPluginAsync = async (app) => {
             content: lexiaResult.response,
             citations: lexiaResult.citations,
             traceId: lexiaResult.traceId ?? null,
+            aiGenerated: lexiaResult.aiGenerated,
           })
           .returning();
 
@@ -278,6 +283,7 @@ export const messagesRoute: FastifyPluginAsync = async (app) => {
             assistantMessageId: assistantMessage.id,
             citations: lexiaResult.citations,
             route: lexiaResult.route,
+            aiGenerated: lexiaResult.aiGenerated,
           });
         }
       } catch (err) {

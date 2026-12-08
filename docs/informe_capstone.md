@@ -481,12 +481,13 @@ El sistema fue diseñado desde el principio con privacy-by-design:
 
 ### EU AI Act
 
-Lexia se clasifica como **sistema de IA de alto riesgo** (Anexo III, punto 1 — sistemas que afectan acceso a servicios esenciales). Esto implica:
+Lexia **no es un sistema de IA de alto riesgo**: no está en el Anexo I y tampoco en el Anexo III. El punto 7 del Anexo III (migración, asilo y fronteras) solo incluye sistemas usados por autoridades públicas o en su nombre, y Lexia la usan particulares y profesionales privados para informarse, no para examinar solicitudes. Le aplican las **obligaciones de transparencia del art. 50**, que suelen resumirse como "riesgo limitado":
 
-- Documentación técnica obligatoria (completada)
-- DPIA (Data Protection Impact Assessment) (completada)
-- Model card con capacidades y limitaciones (completada)
-- Disclaimer visible en toda interacción
+- **Art. 50.1:** aviso de que el usuario habla con una IA, en la portada, en el registro y en el primer mensaje de cada conversación.
+- **Art. 50.2:** marca legible por máquina del texto generado (`aiGenerated` en la API, en el canal MCP y en el HTML del chat). Aplica también al texto, no solo a imágenes o vídeo.
+- **Art. 4:** documentación de capacidades y límites (model card) para apoyar la alfabetización en IA.
+
+El análisis completo, con las fechas del Reglamento (UE) 2026/1744 (Digital Omnibus) y los supuestos que obligarían a reclasificar, está en `docs/compliance/ai_act_risk_classification.md`. Además, Lexia tiene DPIA (`docs/compliance/dpia.md`), model card y un disclaimer en cada respuesta.
 
 ### ¿Qué no puede hacer Lexia?
 

@@ -1,7 +1,8 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { createDb, schema } from '@lexia/db';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, inArray, asc } from 'drizzle-orm';
+import { decryptCase } from './cases.js';
 
 const db = createDb(process.env.DATABASE_URL ?? '');
 
@@ -36,7 +37,25 @@ export const meRoute: FastifyPluginAsync = async (app) => {
       .from(schema.conversations)
       .where(eq(schema.conversations.userId, request.userId));
 
-    return { user, cases: userCases, conversations: userConversations, exportedAt: new Date() };
+    // Portabilidad (art. 20 RGPD): los mensajes de cada conversación y el expediente descifrado.
+    const conversationIds = userConversations.map((c) => c.id);
+    const userMessages = conversationIds.length
+      ? await db
+          .select()
+          .from(schema.messages)
+          .where(inArray(schema.messages.conversationId, conversationIds))
+          .orderBy(asc(schema.messages.createdAt))
+      : [];
+
+    return {
+      user,
+      cases: userCases.map(decryptCase),
+      conversations: userConversations.map((c) => ({
+        ...c,
+        messages: userMessages.filter((m) => m.conversationId === c.id),
+      })),
+      exportedAt: new Date(),
+    };
   });
 
   app.delete('/api/me/account', { preHandler: [requireAuth] }, async (request, reply) => {

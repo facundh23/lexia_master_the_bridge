@@ -23,7 +23,12 @@ describe('Me — security: auth enforcement and data isolation', () => {
     const signupA = await app.inject({
       method: 'POST',
       url: '/api/auth/sign-up/email',
-      payload: { email: emailA, password: 'TestPassword123!', name: 'Me Sec A' },
+      payload: {
+        email: emailA,
+        password: 'TestPassword123!',
+        name: 'Me Sec A',
+        acceptedLegal: true,
+      },
     });
     const hA = signupA.headers['set-cookie'];
     cookieA = Array.isArray(hA) ? hA[0]! : (hA ?? '');
@@ -32,7 +37,12 @@ describe('Me — security: auth enforcement and data isolation', () => {
     const signupB = await app.inject({
       method: 'POST',
       url: '/api/auth/sign-up/email',
-      payload: { email: emailB, password: 'TestPassword456!', name: 'Me Sec B' },
+      payload: {
+        email: emailB,
+        password: 'TestPassword456!',
+        name: 'Me Sec B',
+        acceptedLegal: true,
+      },
     });
     const hB = signupB.headers['set-cookie'];
     cookieB = Array.isArray(hB) ? hB[0]! : (hB ?? '');
@@ -128,7 +138,12 @@ describe('Me — security: auth enforcement and data isolation', () => {
       const signupDel = await app.inject({
         method: 'POST',
         url: '/api/auth/sign-up/email',
-        payload: { email: deleteEmail, password: 'DeleteMe12345!', name: 'Delete Me' },
+        payload: {
+          email: deleteEmail,
+          password: 'DeleteMe12345!',
+          name: 'Delete Me',
+          acceptedLegal: true,
+        },
       });
       const hDel = signupDel.headers['set-cookie'];
       const cookieDel = Array.isArray(hDel) ? hDel[0]! : (hDel ?? '');

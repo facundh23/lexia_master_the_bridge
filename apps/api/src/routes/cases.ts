@@ -41,7 +41,7 @@ function decryptPII(value: string | null | undefined): string | null {
   }
 }
 
-function decryptCase<T extends Record<string, unknown>>(row: T): T {
+export function decryptCase<T extends Record<string, unknown>>(row: T): T {
   const result = { ...row };
   for (const field of PII_FIELDS) {
     if (field in result) {
