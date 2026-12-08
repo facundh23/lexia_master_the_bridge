@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { createDb, schema } from '@lexia/db';
 import {
-  runNormativaAgent,
+  runLexiaCore,
   computeEligibility,
   formatEligibilitySummary,
   nacionalidadResidencia,
@@ -41,12 +41,11 @@ export const mcpRoute: FastifyPluginAsync = async (app) => {
   const auth = { preHandler: [requirePat, requireProfessional] };
 
   // Tool: search_corpus_with_citations
+  // Pasa por el pipeline completo del chat (budget, guardrails, validator, output) con la ruta
+  // fijada en normativa: sin triage, una búsqueda no puede abrir un simulacro CCSE (SPEC 05).
+  // Un `conversationHistory` en el body se ignora: el historial no puede venir del cliente.
   app.post('/api/mcp/search', auth, async (request, reply) => {
-    const body = request.body as {
-      query?: string;
-      vertical?: string;
-      conversationHistory?: Array<{ role: 'user' | 'assistant'; content: string }>;
-    } | null;
+    const body = request.body as { query?: string; vertical?: string } | null;
 
     const query = body?.query?.trim();
     if (!query) {
@@ -54,20 +53,37 @@ export const mcpRoute: FastifyPluginAsync = async (app) => {
     }
 
     const vertical = body?.vertical ?? 'nacionalidad_residencia';
+    if (!VERTICAL_MANIFESTS[vertical]) {
+      return reply.status(400).send({
+        error: 'BAD_REQUEST',
+        message: `vertical debe ser uno de: ${Object.keys(VERTICAL_MANIFESTS).join(', ')}`,
+      });
+    }
 
-    const result = await runNormativaAgent({
+    const result = await runLexiaCore({
       content: query,
-      conversationHistory: body?.conversationHistory ?? [],
+      conversationHistory: [],
       userId: request.userId,
       vertical,
+      forcedRoute: 'normativa',
     });
 
     await logMcpAction(request.userId, 'mcp_search', {
       vertical,
+      route: result.route,
+      blocked: result.blocked,
+      blockReason: result.blockReason,
       citationsCount: result.citations.length,
     });
 
-    return { ...result, surface: 'mcp' };
+    // Sin traceId: es un dato interno de observabilidad.
+    return {
+      response: result.response,
+      citations: result.citations,
+      blocked: result.blocked,
+      ...(result.blockReason && { blockReason: result.blockReason }),
+      surface: 'mcp',
+    };
   });
 
   // Tool: compute_eligibility
