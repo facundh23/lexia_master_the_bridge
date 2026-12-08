@@ -26,7 +26,7 @@ El art. 17 RGPD exige borrar sin dilación indebida, y el art. 5.1.e exige no co
 1. Borrado de cuenta completo: PostgreSQL, objetos de MinIO con el prefijo `<userId>/`, vectores de Chroma con `userId` y trazas de Langfuse con `userId`.
 2. Si un almacén externo falla durante el borrado, la cuenta se borra igual y lo pendiente queda en una cola que se reintenta.
 3. Purga diaria por plazo: audit log, trazas de Langfuse, sesiones y verificaciones caducadas.
-4. Worker programado (`scripts/retention-worker.ts`) que ejecuta la purga y los reintentos.
+4. Worker programado (`apps/api/src/workers/retentionWorker.ts`) que ejecuta la purga y los reintentos.
 5. Política de privacidad v1.1, DPIA v1.3 y registro de actividades v1.1 con los plazos reales; R11 pasa a bajo.
 
 **Fuera:**
@@ -90,7 +90,7 @@ Cada paso es independiente: si Langfuse está caído, la purga de PostgreSQL se 
 
 ### Worker
 
-`scripts/retention-worker.ts`, igual que `reminder-worker.ts`: `node-cron` a las 03:00 todos los días y una ejecución al arrancar. Script nuevo en `package.json`: `pnpm retention`.
+`apps/api/src/workers/retentionWorker.ts`, igual que `scripts/reminder-worker.ts`: `node-cron` a las 03:00 todos los días y una ejecución al arrancar; con `--once` ejecuta una vez y termina. Vive en `apps/api` y no en `scripts/` porque `node-cron` y los clientes ya son dependencias de la API. Script nuevo: `pnpm retention`.
 
 ### Borrado en Langfuse v2
 
@@ -114,7 +114,7 @@ Si falta `LANGFUSE_DATABASE_URL`, `deleteTraces` y la purga de trazas no hacen n
 2. **Tabla `pending_erasures`.** Esquema y migración.
 3. **Borrado de cuenta.** Tests primero en `apps/api` (Postgres real, almacenes dobles): borra la cuenta y llama a los tres almacenes con su `userId`; si uno falla responde 204 y deja una fila pendiente; si PostgreSQL falla no llama a ninguno; audita `account.deleted`. Luego `erasure.ts`, `stores.ts` y la ruta.
 4. **Purga.** Tests primero: borra audit log de hace más de un año y conserva el de ayer; borra sesiones y verificaciones caducadas y conserva las vigentes; borra trazas antiguas y sus observaciones y puntuaciones, sin tocar otro proyecto ni las recientes; reintenta pendientes y audita `erasure.stuck` al quinto fallo; un almacén caído no para el resto. Luego `retention.ts`.
-5. **Worker.** `scripts/retention-worker.ts` y el script de `package.json`.
+5. **Worker.** `apps/api/src/workers/retentionWorker.ts` y el script `pnpm retention`.
 6. **Prueba real.** Con los contenedores: crear una cuenta, subir un archivo, generar una traza en el chat, borrar la cuenta y comprobar en MinIO y en Langfuse que no queda nada. Parar MinIO, repetir y comprobar que la fila pendiente se resuelve al ejecutar el worker con MinIO levantado.
 7. **Documentos.** Política v1.1 (plazos y borrado completo), DPIA v1.3 (R11 a bajo, nota de versión), registro de actividades v1.1, test de coherencia de plazos.
 
