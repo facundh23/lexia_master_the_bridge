@@ -452,7 +452,7 @@ MCP es un protocolo estándar que permite a aplicaciones de IA (como Claude Desk
 
 ### ¿Qué puede hacer un profesional con Lexia vía MCP?
 
-1. **Búsqueda en corpus con citas** — igual que el chat, pero consultable desde Claude Desktop o Cursor
+1. **Búsqueda en corpus con citas** — consultable desde Claude Desktop o Cursor. Pasa por el mismo pipeline que el chat (presupuesto, guardrails de entrada, validator con fail-secure y guardrails de salida), con la ruta fijada en `normativa`: sin triage, una búsqueda no puede abrir un simulacro CCSE
 2. **Cálculo de elegibilidad** — determinista, sin LLM
 3. **Checklist de documentación** — lista de documentos requeridos por procedimiento
 
@@ -463,6 +463,8 @@ Los profesionales tienen acceso a más información que los usuarios B2C, por lo
 - **PAT (Personal Access Token):** token de acceso de alta entropía, mostrado una sola vez y almacenado como hash SHA-256 (nunca en texto plano)
 - **Verificación de colegiación:** un admin debe confirmar que el profesional está habilitado antes de que pueda usar la API
 - **Audit log diferenciado:** todas las acciones de la surface MCP quedan registradas con `surface='mcp'` para trazabilidad
+- **Sin historial del cliente:** cada búsqueda es independiente; el servidor ignora cualquier historial que envíe el cliente, porque permitiría inyectar turnos falsos del asistente
+- **Tools de solo lectura:** las tres tools declaran `readOnlyHint` para que el cliente MCP sepa que no modifican nada
 
 ---
 

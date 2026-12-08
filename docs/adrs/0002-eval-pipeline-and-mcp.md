@@ -59,3 +59,11 @@ En la Fase 5 se añadió el simulador CCSE y recordatorios. En la Fase 6 se aña
 **Decisión:** Se implementó `requestHumanReview` tool que registra en DB cuando se detecta una decisión que requiere revisión humana.
 
 **Razón:** GDPR Art. 22 prohíbe decisiones automatizadas con efecto jurídico sobre personas sin posibilidad de revisión humana. En el contexto de Lexia, el cálculo de elegibilidad para nacionalidad tiene implicaciones legales. La herramienta garantiza que existe un canal de revisión documentado.
+
+### DEC-7: La búsqueda MCP pasa por el pipeline completo con ruta fija (2026-12-08, SPEC 05)
+
+**Decisión:** `POST /api/mcp/search` llama a `runLexiaCore` con `forcedRoute: 'normativa'` en lugar de llamar directamente a `runNormativaAgent`. Deja de aceptar `conversationHistory` del cliente y valida `vertical`.
+
+**Razón:** Hasta entonces el canal MCP no tenía presupuesto, guardrails de entrada, validator ni guardrails de salida, y contradecía la regla de no mostrar nunca texto sin validar. La ruta se fija porque la tool promete una respuesta normativa: con triage, una consulta como "quiero practicar el CCSE" abriría un simulacro a nombre del profesional.
+
+**Alternativa rechazada:** Ejecutar el triage y convertir `ccse`/`eligibility` en `out_of_scope`: una llamada extra al LLM para descartar casi siempre lo mismo.

@@ -364,3 +364,69 @@ describe('runOrchestrator — ruta ccse', () => {
     expect(stages).toEqual(['analyzing', 'practicing']);
   });
 });
+
+describe('runOrchestrator — ruta fija normativa (canal MCP)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const forcedInput = {
+    ...baseOrchestratorInput,
+    content: '¿cuántos años necesita un colombiano?',
+    forcedRoute: 'normativa' as const,
+  };
+
+  it('no llama al triage y pasa el contenido tal cual al agente', async () => {
+    const result = await runOrchestrator(forcedInput);
+    expect(triageQuery).not.toHaveBeenCalled();
+    expect(runNormativaAgent).toHaveBeenCalledOnce();
+    expect(vi.mocked(runNormativaAgent).mock.calls[0]![0].content).toBe(
+      '¿cuántos años necesita un colombiano?',
+    );
+    expect(result.route).toBe('normativa');
+    expect(result.citations).toContain('Art. 22 del Código Civil');
+  });
+
+  it('pasa por el validator y reintenta con el mismo contenido', async () => {
+    vi.mocked(runNormativaAgent)
+      .mockResolvedValueOnce({ response: 'sin cita', citations: [] })
+      .mockResolvedValueOnce({ response: 'Art. 22 CC: 2 años.', citations: ['Art. 22 CC'] });
+    vi.mocked(runValidatorAgent)
+      .mockResolvedValueOnce({ valid: false, reason: 'x' })
+      .mockResolvedValueOnce({ valid: true, reason: 'ok' });
+
+    const result = await runOrchestrator(forcedInput);
+
+    expect(runValidatorAgent).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(runNormativaAgent).mock.calls[1]![0]).toMatchObject({
+      content: '¿cuántos años necesita un colombiano?',
+      forceRetryWithCitationReminder: true,
+    });
+    expect(result.response).toBe('Art. 22 CC: 2 años.');
+  });
+
+  it('si fallan los dos intentos devuelve el rechazo y nunca el texto sin validar', async () => {
+    vi.mocked(runNormativaAgent)
+      .mockResolvedValueOnce({ response: 'PRIMER INTENTO RECHAZADO', citations: [] })
+      .mockResolvedValueOnce({ response: 'REINTENTO RECHAZADO', citations: [] });
+    vi.mocked(runValidatorAgent)
+      .mockResolvedValueOnce({ valid: false, reason: 'x' })
+      .mockResolvedValueOnce({ valid: false, reason: 'x' });
+
+    const result = await runOrchestrator(forcedInput);
+
+    expect(result.response).not.toContain('RECHAZADO');
+    expect(result.response).toContain('No puedo proporcionar esa información');
+    expect(result.citations).toEqual([]);
+  });
+
+  it('nunca llega a los agentes de eligibility ni CCSE', async () => {
+    await runOrchestrator(forcedInput);
+    expect(runEligibilityAgent).not.toHaveBeenCalled();
+    expect(runCcseAgent).not.toHaveBeenCalled();
+  });
+
+  it('onStatus: searching → validating, sin analyzing', async () => {
+    const stages: string[] = [];
+    await runOrchestrator(forcedInput, { onStatus: (s) => stages.push(s) });
+    expect(stages).toEqual(['searching', 'validating']);
+  });
+});

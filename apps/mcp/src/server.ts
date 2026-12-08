@@ -33,6 +33,7 @@ export async function startMcpServer(): Promise<void> {
     {
       description: searchTool.description,
       inputSchema: searchTool.inputSchema,
+      annotations: searchTool.annotations,
     },
     (input) => searchTool.execute(input),
   );
@@ -42,6 +43,7 @@ export async function startMcpServer(): Promise<void> {
     {
       description: eligibilityTool.description,
       inputSchema: eligibilityTool.inputSchema,
+      annotations: eligibilityTool.annotations,
     },
     (input) => eligibilityTool.execute(input),
   );
@@ -51,6 +53,7 @@ export async function startMcpServer(): Promise<void> {
     {
       description: requirementsTool.description,
       inputSchema: requirementsTool.inputSchema,
+      annotations: requirementsTool.annotations,
     },
     (input) => requirementsTool.execute(input),
   );
