@@ -155,7 +155,7 @@ Rama: `spec-05-mcp-por-el-pipeline`. Cada paso es un commit que deja typecheck y
 
 ## Criterios de aceptación
 
-- [ ] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI (en local: typecheck OK, core 451/451, api 115/115; falta la CI del PR).
+- [x] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI (PR #7).
 - [x] `apps/api/src/routes/mcp.ts` no importa `runNormativaAgent`.
 - [x] Con `forcedRoute: 'normativa'` el orquestador no llama al triage y aplica el validator con un reintento.
 - [x] Si el validator rechaza los dos intentos, la búsqueda MCP devuelve `VALIDATOR_REJECTION_RESPONSE`.
