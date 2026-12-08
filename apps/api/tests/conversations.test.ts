@@ -61,6 +61,24 @@ describe('Conversations + Messages API', () => {
     conversationId = response.json().id as string;
   });
 
+  it('POST /api/conversations — devuelve el saludo de IA para mostrarlo antes de la primera consulta (AI Act art. 50.1)', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/conversations',
+      headers: { cookie: sessionCookie },
+      payload: { title: 'Otra consulta' },
+    });
+    const body = response.json();
+    expect(body.greeting).toMatchObject({ role: 'assistant', aiGenerated: false });
+    expect(body.greeting.content).toContain('Soy un sistema de IA');
+    const stored = await db
+      .select({ id: schema.messages.id })
+      .from(schema.messages)
+      .where(eq(schema.messages.conversationId, body.id as string));
+    expect(stored).toHaveLength(1);
+    expect(stored[0]!.id).toBe(body.greeting.id);
+  });
+
   it('POST /api/conversations/:id/messages — returns LexiaCore response', async () => {
     const response = await app.inject({
       method: 'POST',

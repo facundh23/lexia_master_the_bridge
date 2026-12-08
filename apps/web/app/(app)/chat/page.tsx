@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { MessageList } from '@/components/chat/MessageList';
 import { MessageInput } from '@/components/chat/MessageInput';
 import { Disclaimer } from '@/components/Disclaimer';
@@ -51,7 +51,13 @@ export default function ChatPage() {
   const [loading, setLoading] = useState(false);
   const [statusLabel, setStatusLabel] = useState<string | null>(null);
 
+  // En desarrollo, React ejecuta los efectos dos veces (modo estricto) y se creaban dos
+  // conversaciones, una huérfana. El ref sobrevive a ese doble montaje.
+  const creatingConversation = useRef(false);
+
   useEffect(() => {
+    if (creatingConversation.current) return;
+    creatingConversation.current = true;
     fetch('/api/conversations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -59,7 +65,11 @@ export default function ChatPage() {
       body: JSON.stringify({ title: 'Nueva consulta' }),
     })
       .then((r) => r.json())
-      .then((data: { id: string }) => setConversationId(data.id))
+      .then((data: { id: string; greeting?: Message }) => {
+        setConversationId(data.id);
+        // AI Act art. 50.1: el aviso de IA se muestra antes de la primera consulta.
+        if (data.greeting) setMessages([{ ...data.greeting, aiGenerated: false }]);
+      })
       .catch(console.error);
   }, []);
 

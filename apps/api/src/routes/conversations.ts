@@ -23,15 +23,19 @@ export const conversationsRoute: FastifyPluginAsync = async (app) => {
 
     if (!conv) return reply.status(500).send({ error: 'INTERNAL_ERROR' });
 
-    // AI Act Art. 50 — disclosure obligatorio al inicio de cada conversación
-    await db.insert(schema.messages).values({
-      conversationId: conv.id,
-      role: 'assistant',
-      content: AI_DISCLOSURE,
-      citations: [],
-    });
+    // AI Act art. 50.1 — aviso de IA al inicio de cada conversación. Se devuelve para que la web
+    // lo muestre antes de la primera consulta (art. 50.5). Es texto fijo: aiGenerated queda false.
+    const [greeting] = await db
+      .insert(schema.messages)
+      .values({
+        conversationId: conv.id,
+        role: 'assistant',
+        content: AI_DISCLOSURE,
+        citations: [],
+      })
+      .returning();
 
-    return reply.status(201).send(conv);
+    return reply.status(201).send({ ...conv, greeting });
   });
 
   app.get('/api/conversations', { preHandler: [requireAuth] }, async (request) => {
