@@ -26,6 +26,7 @@ Full design: `docs/superpowers/specs/2026-05-01-lexia-design.md`. ADRs: `docs/ad
   - El agente expone el resultado y el orquestador solo lo propaga si se muestra esa respuesta.
   - Con `reviewReason`, `lexiaCore` llama a `upsertEligibilityReview` (una solicitud `pending` por conversación) y añade el aviso de `reviewNotice.ts` después del output pipeline. Solo dice "registrada" si se guardó.
   - Los admins las gestionan en `/api/admin/review-requests`.
+- **MCP** (`apps/mcp` → `apps/api/src/routes/mcp.ts`): la búsqueda llama a `runLexiaCore` con `forcedRoute: 'normativa'` (sin triage, sin historial del cliente). `compute_eligibility` es determinista y no pasa por el LLM.
 - **NHI**: `logAgentAction` rejects scopes not declared in `nhi/agentIdentities.ts`.
 - **SSE**: `apps/api/src/routes/messages.ts`, consumed by `apps/web/app/(app)/chat/page.tsx`. `replace` exists because crisis handling and the output pipeline change the text after the orchestrator.
 - **Security and compliance**:
