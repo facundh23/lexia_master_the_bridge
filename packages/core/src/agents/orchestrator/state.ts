@@ -25,6 +25,11 @@ export interface OrchestratorOutput {
   response: string;
   citations: string[];
   route: Route;
+  /**
+   * La respuesta es texto de un LLM (AI Act art. 50.2). `false` en los textos fijos:
+   * fuera de ámbito, rechazo del validator o error del triage.
+   */
+  aiGenerated: boolean;
   /** Solo en la ruta eligibility, y solo si se muestra la respuesta que produjo este cálculo. */
   eligibility?: EligibilityResult;
 }

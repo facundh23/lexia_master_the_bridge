@@ -17,6 +17,7 @@ vi.mock('@lexia/core', () => ({
     blocked: false,
     route: 'normativa',
     traceId: 'trace-interno',
+    aiGenerated: true,
   }),
   formatEligibilitySummary: vi
     .fn()
@@ -95,6 +96,7 @@ describe('MCP search — pipeline completo (SPEC 05)', () => {
       response: 'Art. 22 CC: 2 años para iberoamericanos.',
       citations: ['Art. 22 CC'],
       blocked: false,
+      aiGenerated: true,
       surface: 'mcp',
     });
   });

@@ -10,6 +10,8 @@ interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  /** AI Act art. 50.2: lo generó un LLM (llega en el evento done). */
+  aiGenerated?: boolean;
 }
 
 type StreamStatus =
@@ -39,6 +41,7 @@ type SseEvent =
       assistantMessageId: string;
       citations: string[];
       route: string;
+      aiGenerated: boolean;
     }
   | { type: 'error'; message: string };
 
@@ -142,12 +145,12 @@ export default function ChatPage() {
       await reveal.done();
 
       if (doneEvent) {
-        const { userMessageId, assistantMessageId } = doneEvent;
+        const { userMessageId, assistantMessageId, aiGenerated } = doneEvent;
         // Replace temp IDs with the real DB IDs
         setMessages((prev) =>
           prev.map((m) => {
             if (m.id === tempUserId) return { ...m, id: userMessageId };
-            if (m.id === tempAssistantId) return { ...m, id: assistantMessageId };
+            if (m.id === tempAssistantId) return { ...m, id: assistantMessageId, aiGenerated };
             return m;
           }),
         );

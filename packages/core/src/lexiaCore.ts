@@ -91,6 +91,11 @@ export interface LexiaCoreResult {
   citations: string[];
   route?: Route;
   traceId?: string;
+  /**
+   * AI Act art. 50.2: la respuesta contiene texto de un LLM. `false` en los textos fijos
+   * (bloqueos, presupuesto, rechazo del validator, fuera de ámbito, asesoramiento reemplazado).
+   */
+  aiGenerated: boolean;
 }
 
 export async function runLexiaCoreStream(
@@ -112,6 +117,7 @@ export async function runLexiaCoreStream(
       return {
         response: CANNED_RESPONSES.budget_exceeded,
         blocked: true,
+        aiGenerated: false,
         blockReason: 'budget_exceeded',
         citations: [],
         traceId: trace.traceId,
@@ -133,6 +139,7 @@ export async function runLexiaCoreStream(
     return {
       response: cannedResponse,
       blocked: true,
+      aiGenerated: false,
       blockReason: inputResult.reason,
       citations: [],
       traceId: trace.traceId,
@@ -163,6 +170,8 @@ export async function runLexiaCoreStream(
   const finalResult: LexiaCoreResult = {
     response: await withEligibilityReview(outputResult, orchestratorResult, input),
     blocked: false,
+    // El detector de asesoramiento legal sustituye la respuesta por un texto fijo.
+    aiGenerated: orchestratorResult.aiGenerated && !outputResult.hadLegalAdvice,
     citations:
       outputResult.citations.length > 0 ? outputResult.citations : orchestratorResult.citations,
     route: orchestratorResult.route,
@@ -213,6 +222,7 @@ export async function runLexiaCore(input: LexiaCoreInput): Promise<LexiaCoreResu
       return {
         response: CANNED_RESPONSES.budget_exceeded,
         blocked: true,
+        aiGenerated: false,
         blockReason: 'budget_exceeded',
         citations: [],
         traceId: trace.traceId,
@@ -232,6 +242,7 @@ export async function runLexiaCore(input: LexiaCoreInput): Promise<LexiaCoreResu
     const result = {
       response: CANNED_RESPONSES[inputResult.reason!],
       blocked: true,
+      aiGenerated: false,
       blockReason: inputResult.reason,
       citations: [],
       traceId: trace.traceId,
@@ -261,6 +272,8 @@ export async function runLexiaCore(input: LexiaCoreInput): Promise<LexiaCoreResu
   const finalResult: LexiaCoreResult = {
     response: await withEligibilityReview(outputResult, orchestratorResult, input),
     blocked: false,
+    // El detector de asesoramiento legal sustituye la respuesta por un texto fijo.
+    aiGenerated: orchestratorResult.aiGenerated && !outputResult.hadLegalAdvice,
     citations:
       outputResult.citations.length > 0 ? outputResult.citations : orchestratorResult.citations,
     route: orchestratorResult.route,

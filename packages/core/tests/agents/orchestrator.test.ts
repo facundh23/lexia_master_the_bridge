@@ -346,6 +346,7 @@ describe('runOrchestrator — ruta ccse', () => {
       response: '**Pregunta 1 de 25:** ¿En qué año se aprobó la Constitución?',
       citations: [],
       route: 'ccse',
+      aiGenerated: true,
     });
   });
 
@@ -428,5 +429,47 @@ describe('runOrchestrator — ruta fija normativa (canal MCP)', () => {
     const stages: string[] = [];
     await runOrchestrator(forcedInput, { onStatus: (s) => stages.push(s) });
     expect(stages).toEqual(['searching', 'validating']);
+  });
+});
+
+describe('runOrchestrator — aiGenerated (AI Act art. 50.2)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it.each(['normativa', 'eligibility', 'ccse'] as const)(
+    '%s válida: aiGenerated true',
+    async (route) => {
+      vi.mocked(triageQuery).mockResolvedValueOnce({ route, subQuery: 'consulta' });
+      const result = await runOrchestrator(baseOrchestratorInput);
+      expect(result.aiGenerated).toBe(true);
+    },
+  );
+
+  it.each(['normativa', 'eligibility'] as const)(
+    '%s con doble rechazo del validator: aiGenerated false',
+    async (route) => {
+      vi.mocked(triageQuery).mockResolvedValueOnce({ route, subQuery: 'consulta' });
+      vi.mocked(runValidatorAgent)
+        .mockResolvedValueOnce({ valid: false, reason: 'x' })
+        .mockResolvedValueOnce({ valid: false, reason: 'x' });
+      const result = await runOrchestrator(baseOrchestratorInput);
+      expect(result.aiGenerated).toBe(false);
+    },
+  );
+
+  it('out_of_scope: aiGenerated false', async () => {
+    vi.mocked(triageQuery).mockResolvedValueOnce({ route: 'out_of_scope', subQuery: 'x' });
+    const result = await runOrchestrator(baseOrchestratorInput);
+    expect(result.aiGenerated).toBe(false);
+  });
+
+  it('error del triage: aiGenerated false', async () => {
+    vi.mocked(triageQuery).mockRejectedValueOnce(new Error('boom'));
+    const result = await runOrchestrator(baseOrchestratorInput);
+    expect(result.aiGenerated).toBe(false);
+  });
+
+  it('ruta fija normativa válida: aiGenerated true', async () => {
+    const result = await runOrchestrator({ ...baseOrchestratorInput, forcedRoute: 'normativa' });
+    expect(result.aiGenerated).toBe(true);
   });
 });

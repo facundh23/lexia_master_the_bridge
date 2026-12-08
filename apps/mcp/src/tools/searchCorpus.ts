@@ -22,11 +22,14 @@ export function createSearchCorpusTool(client: LexiaApiClient) {
         response: string;
         citations: string[];
         blocked: boolean;
+        aiGenerated: boolean;
       }>('/api/mcp/search', input);
       const citationsText =
         result.citations.length > 0 ? `\n\nCitas: ${result.citations.join(', ')}` : '';
       return {
         content: [{ type: 'text' as const, text: `${result.response}${citationsText}` }],
+        // AI Act art. 50.2: marca legible por máquina del texto generado por un LLM.
+        _meta: { 'lexia/aiGenerated': result.aiGenerated },
       };
     },
   };

@@ -145,6 +145,36 @@ describe('POST /api/conversations/:id/messages/stream', () => {
     expect(events[1]).toMatchObject({ type: 'replace', content: withCrisisBlock });
   });
 
+  it('el evento done lleva la marca de contenido generado y se persiste (AI Act art. 50.2)', async () => {
+    vi.mocked(runLexiaCoreStream).mockImplementation(async (_input, onToken) => {
+      onToken(VALIDATED);
+      return {
+        response: VALIDATED,
+        blocked: false,
+        citations: [],
+        route: 'normativa',
+        aiGenerated: true,
+      };
+    });
+    const events = await postStream();
+    const done = events.find((e) => e.type === 'done')!;
+    expect(done.aiGenerated).toBe(true);
+    const [row] = await db
+      .select({ aiGenerated: schema.messages.aiGenerated })
+      .from(schema.messages)
+      .where(eq(schema.messages.id, done.assistantMessageId as string));
+    expect(row!.aiGenerated).toBe(true);
+  });
+
+  it('una respuesta fija sale con aiGenerated: false en done', async () => {
+    vi.mocked(runLexiaCoreStream).mockImplementation(async (_input, onToken) => {
+      onToken('texto fijo');
+      return { response: 'texto fijo', blocked: true, citations: [], aiGenerated: false };
+    });
+    const events = await postStream();
+    expect(events.find((e) => e.type === 'done')!.aiGenerated).toBe(false);
+  });
+
   it('envía error si el core falla', async () => {
     vi.mocked(runLexiaCoreStream).mockRejectedValue(new Error('boom'));
 

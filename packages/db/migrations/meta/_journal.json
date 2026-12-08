@@ -57,6 +57,13 @@
       "when": 1794080931970,
       "tag": "0007_ccse_attempt_question_position",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796752155676,
+      "tag": "0008_chubby_kronos",
+      "breakpoints": true
     }
   ]
 }

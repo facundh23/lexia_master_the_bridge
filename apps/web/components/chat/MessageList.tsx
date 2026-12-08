@@ -6,6 +6,7 @@ interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  aiGenerated?: boolean;
 }
 
 interface MessageListProps {
@@ -55,6 +56,10 @@ export function MessageList({ messages, loading, statusLabel }: MessageListProps
           return (
             <div
               key={msg.id}
+              // AI Act art. 50.2: marca legible por máquina del texto generado por un LLM.
+              data-ai-generated={
+                msg.aiGenerated === undefined ? undefined : String(msg.aiGenerated)
+              }
               className="self-start w-full bg-slate-50 border border-gray-200 rounded-2xl rounded-bl-sm px-4 py-3 shadow-sm animate-in fade-in slide-in-from-bottom-2 duration-300"
             >
               <Markdown content={msg.content} />
