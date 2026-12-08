@@ -363,22 +363,23 @@ Un LLM sin eval puede ser correcto en demos y fallar silenciosamente en producci
 
 ### 9.2 AI Act
 
-**Clasificación: Riesgo Limitado (Art. 50)**
+**Clasificación: no es de alto riesgo; le aplica el art. 50 (transparencia)**
 
-¿Por qué NO es High-Risk (Annex III item 7)?
+¿Por qué no es de alto riesgo (Anexo III, punto 7)?
 
-- No opera para autoridades públicas ni en procedimientos administrativos
-- Es un servicio B2C privado informativo
-- No toma decisiones con efecto jurídico vinculante
-- Los guardrails impiden que dé consejo accionable
+- Las cuatro letras del punto 7 exigen que el sistema lo use una autoridad pública o alguien en su nombre. Lexia la usan particulares y profesionales privados.
+- No examina solicitudes ni toma decisiones con efecto jurídico: la nacionalidad la concede la Administración.
+- Tampoco encaja en el punto 5 (servicios esenciales), que también exige uso por autoridades públicas.
 
-**Obligaciones de Art. 50 implementadas:**
+**Obligaciones del art. 50 implementadas:**
 
-- Disclosure "Este es un servicio de IA" en el primer mensaje de cada conversación
-- Privacy Policy describe el uso de IA
-- Humano en el loop para cálculos de elegibilidad (`requestHumanReview`)
+- 50.1: aviso de IA en la portada, en el registro y en el primer mensaje de cada conversación.
+- 50.2: marca legible por máquina del texto generado (`aiGenerated` en API, MCP y HTML). El 50.2 cubre también el texto.
+- La revisión humana de eligibility (SPEC 04) no es una obligación del AI Act: es una medida de calidad.
 
-**Si cambiara a High-Risk:** necesitaría registro en base de datos de la UE, documentación técnica Art. 11, gestión de riesgos Art. 9, y supervisión humana obligatoria.
+Fechas del Reglamento (UE) 2026/1744: el art. 50 aplica desde el 2 de agosto de 2026; el alto riesgo del Anexo III se aplazó al 2 de diciembre de 2027. Análisis completo en `docs/compliance/ai_act_risk_classification.md`.
+
+**Si pasara a ser de alto riesgo** (por ejemplo, si una Oficina de Extranjería la usara para examinar solicitudes): necesitaría registro en base de datos de la UE, documentación técnica Art. 11, gestión de riesgos Art. 9, y supervisión humana obligatoria.
 
 ---
 
@@ -670,4 +671,4 @@ FROM audit_log ORDER BY created_at DESC LIMIT 10;
 | RTO (disaster recovery)  | 4 horas                                            |
 | RPO (backup frecuencia)  | 24 horas                                           |
 | Fases del proyecto       | 9 (0–8)                                            |
-| Clasificación AI Act     | Riesgo Limitado (Art. 50)                          |
+| Clasificación AI Act     | No alto riesgo; art. 50 (transparencia)            |

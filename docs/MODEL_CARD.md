@@ -102,15 +102,14 @@ Ver `artifacts/eval-reports/` para el reporte más reciente.
 
 ## Clasificación de riesgo AI Act
 
-**Categoría: Riesgo Limitado** (Art. 50 AI Act)
+**No es un sistema de alto riesgo. Le aplican las obligaciones de transparencia del art. 50** (lo que suele llamarse "riesgo limitado").
 
-Justificación de NO ser sistema de Alto Riesgo (Annex III):
+- No está en el Anexo III: el punto 7 (migración, asilo y fronteras) solo cubre sistemas usados por autoridades públicas o en su nombre. Lexia la usan particulares y profesionales privados, y no toma decisiones con efecto jurídico.
+- Art. 50.1: aviso de IA en la portada, en el registro y en el primer mensaje de cada conversación.
+- Art. 50.2: el texto generado se marca de forma legible por máquina (`aiGenerated`).
+- Este model card forma parte de las medidas de alfabetización en IA (art. 4).
 
-- Annex III ítem 7 aplica a "AI systems intended to be used by competent public authorities" — Lexia es B2C privado y B2B no-autoridad.
-- Lexia no toma decisiones administrativas — es estrictamente informativa.
-- Guardrails arquitectónicos previenen consejo legal accionable.
-
-Obligación aplicable: **disclosure de interacción con IA** — implementado como mensaje de apertura en cada conversación.
+Análisis completo y fechas del Reglamento (UE) 2026/1744: `docs/compliance/ai_act_risk_classification.md`.
 
 ---
 
