@@ -157,17 +157,17 @@ Rama: `spec-06-clasificacion-ai-act-y-privacidad`. Cada paso es un commit que de
 ## Criterios de aceptación
 
 - [ ] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI.
-- [ ] Ningún documento de `docs/` dice que Lexia es de alto riesgo, ni cita el "Anexo III, punto 1".
-- [ ] La clasificación analiza los arts. 5, 6 (con los anexos I y III), 50.1, 50.2, 50.4 y 4, con roles correctos y las fechas del Reglamento 2026/1744 verificadas en EUR-Lex.
-- [ ] Una respuesta del LLM sale con `aiGenerated: true` en JSON, SSE, MCP y en el HTML; una respuesta fija sale con `aiGenerated: false`.
-- [ ] Crear una conversación desde la web guarda un solo saludo `AI_DISCLOSURE`.
-- [ ] `/privacidad`, `/terminos` y `/aviso-legal` muestran el contenido de `docs/legal/` y se enlazan desde todas las páginas.
-- [ ] El registro sin aceptación devuelve 400 desde la API, aunque se salte la web.
-- [ ] El registro con aceptación guarda `legal_accepted_at` y `legal_version = '1.0'`, y `GET /api/me/export` los incluye.
-- [ ] La política, la DPIA y el registro de actividades usan las mismas bases jurídicas y la misma retención, y esa retención coincide con el código.
-- [ ] La política menciona la revisión humana con el derecho de oposición, el canal profesional y Langfuse, y cita el art. 15 para el acceso.
-- [ ] Smoke en el navegador: la portada muestra el aviso de IA; el registro no se envía sin la casilla; con la casilla se crea la cuenta; la primera conversación tiene un solo saludo.
-- [ ] Smoke en el navegador: un mensaje del asistente tiene `data-ai-generated="true"`.
+- [x] Ningún documento de `docs/` dice que Lexia es de alto riesgo, ni cita el "Anexo III, punto 1".
+- [x] La clasificación analiza los arts. 5, 6 (con los anexos I y III), 50.1, 50.2, 50.4 y 4, con roles correctos y las fechas del Reglamento 2026/1744 verificadas en EUR-Lex.
+- [x] Una respuesta del LLM sale con `aiGenerated: true` en JSON, SSE, MCP y en el HTML; una respuesta fija sale con `aiGenerated: false`.
+- [x] Crear una conversación desde la web guarda un solo saludo `AI_DISCLOSURE`.
+- [x] `/privacidad`, `/terminos` y `/aviso-legal` muestran el contenido de `docs/legal/` y se enlazan desde todas las páginas.
+- [x] El registro sin aceptación devuelve 400 desde la API, aunque se salte la web.
+- [x] El registro con aceptación guarda `legal_accepted_at` y `legal_version = '1.0'`, y `GET /api/me/export` los incluye.
+- [x] La política, la DPIA y el registro de actividades usan las mismas bases jurídicas y la misma retención, y esa retención coincide con el código.
+- [x] La política menciona la revisión humana con el derecho de oposición, el canal profesional y Langfuse, y cita el art. 15 para el acceso.
+- [x] Smoke en el navegador: la portada muestra el aviso de IA; el registro no se envía sin la casilla; con la casilla se crea la cuenta; la primera conversación tiene un solo saludo.
+- [x] Smoke en el navegador: un mensaje del asistente tiene `data-ai-generated="true"`.
 
 ---
 
