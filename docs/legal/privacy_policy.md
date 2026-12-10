@@ -1,6 +1,6 @@
 # Política de privacidad
 
-**Versión:** 1.0
+**Versión:** 1.1
 **Fecha:** 8 de diciembre de 2026
 
 Lexia es un proyecto de portfolio que todavía no está abierto al público. Esta política describe lo que hace el sistema tal como está construido. Antes de abrirlo a usuarios reales, la revisará un profesional.
@@ -59,17 +59,19 @@ Cuando calculas si cumples el plazo de residencia, el cálculo es automático. H
 
 ## 6. Cuánto tiempo guardamos tus datos
 
-Lexia todavía no tiene borrado automático por plazo. Lo que pasa hoy:
+| Datos                                                                             | Cuánto tiempo                                                                                                                                             |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cuenta, expediente, conversaciones, simulacros, consumo y solicitudes de revisión | Hasta que borres tu cuenta.                                                                                                                               |
+| Documentos subidos por la API                                                     | Hasta que borres tu cuenta. Se borran el registro, el archivo y, si lo hubiera, su índice.                                                                |
+| Sesión (IP y navegador)                                                           | Hasta que cierres sesión o caduque (7 días). Las sesiones caducadas se borran al día siguiente.                                                           |
+| Trazas técnicas                                                                   | 90 días. Al borrar tu cuenta se borran todas las tuyas.                                                                                                   |
+| Registro de auditoría                                                             | 1 año desde cada acción, también si borras tu cuenta: queda asociado a un identificador interno que ya no apunta a nadie y sin el texto de tus consultas. |
 
-| Datos                                                                             | Cuánto tiempo                                                                                                                                                    |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cuenta, expediente, conversaciones, simulacros, consumo y solicitudes de revisión | Hasta que borres tu cuenta. Al borrarla, se eliminan de la base de datos.                                                                                        |
-| Documentos subidos por la API                                                     | El registro se elimina al borrar la cuenta, pero el archivo y su índice todavía no: es una limitación conocida que se corregirá antes de abrir Lexia al público. |
-| Sesión (IP y navegador)                                                           | Hasta que cierres sesión o caduque (7 días), y en todo caso al borrar tu cuenta.                                                                                 |
-| Registro de auditoría                                                             | Se conserva al borrar la cuenta, asociado a un identificador interno y sin el texto de tus consultas, como prueba de seguridad.                                  |
-| Trazas técnicas                                                                   | No se borran al borrar la cuenta. Contienen tu identificador interno y el texto ya redactado.                                                                    |
+Los plazos se aplican con un borrado automático diario.
 
-Antes de abrir Lexia al público se fijarán plazos máximos para el registro de auditoría y las trazas, y se borrarán automáticamente.
+**Al borrar tu cuenta** se borran a la vez tus datos de la base de datos, los archivos que subiste y tus trazas técnicas. Si alguno de esos sistemas no responde en ese momento, tu cuenta se borra igualmente y lo que falte se borra en cuanto vuelva a estar disponible.
+
+El registro de auditoría es la única excepción, y se conserva por seguridad: si se borrara con la cuenta, cualquiera podría borrar el rastro de un abuso simplemente borrando su cuenta.
 
 ## 7. Cómo protegemos tus datos
 
@@ -105,3 +107,6 @@ Lexia no está dirigida a menores de 18 años.
 ## 11. Cambios
 
 Si esta política cambia de forma relevante, se te avisará por email. La versión y la fecha están al principio del documento, y tu cuenta guarda qué versión aceptaste.
+
+- **1.1 (8 de diciembre de 2026):** plazos de conservación (trazas técnicas 90 días, registro de auditoría 1 año), borrado automático diario y borrado de archivos y trazas al borrar la cuenta.
+- **1.0 (8 de diciembre de 2026):** primera versión.

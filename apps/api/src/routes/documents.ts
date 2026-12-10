@@ -1,13 +1,28 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { createDb, schema } from '@lexia/db';
-import { createMinioClient, sanitizePdf, MAX_PDF_SIZE_BYTES } from '@lexia/core/storage';
+import {
+  createMinioClient,
+  ensureBucket,
+  sanitizePdf,
+  MAX_PDF_SIZE_BYTES,
+} from '@lexia/core/storage';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
 const db = createDb(process.env.DATABASE_URL ?? '');
 const minio = createMinioClient();
 const BUCKET = process.env.MINIO_BUCKET ?? 'lexia-uploads';
+// En un MinIO nuevo el bucket no existe y putObject falla con NoSuchBucket. Se crea una vez;
+// si falla, se reintenta en la siguiente subida.
+let bucketReady: Promise<void> | null = null;
+function ensureUploadsBucket(): Promise<void> {
+  bucketReady ??= ensureBucket(minio, BUCKET).catch((err) => {
+    bucketReady = null;
+    throw err;
+  });
+  return bucketReady;
+}
 
 export const documentsRoute: FastifyPluginAsync = async (app) => {
   app.post('/api/documents/upload', { preHandler: [requireAuth] }, async (request, reply) => {
@@ -50,6 +65,7 @@ export const documentsRoute: FastifyPluginAsync = async (app) => {
       }
     }
 
+    await ensureUploadsBucket();
     await minio.putObject(BUCKET, minioKey, buffer, buffer.length, {
       'Content-Type': data.mimetype,
     });

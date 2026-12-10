@@ -3,6 +3,8 @@ import { requireAuth } from '../middleware/requireAuth.js';
 import { createDb, schema } from '@lexia/db';
 import { eq, and, inArray, asc } from 'drizzle-orm';
 import { decryptCase } from './cases.js';
+import { eraseAccount } from '../privacy/erasure.js';
+import { getExternalStores } from '../privacy/stores.js';
 
 const db = createDb(process.env.DATABASE_URL ?? '');
 
@@ -58,8 +60,9 @@ export const meRoute: FastifyPluginAsync = async (app) => {
     };
   });
 
+  // Art. 17 RGPD: borra la cuenta en PostgreSQL y sus datos en MinIO, Chroma y Langfuse (SPEC 07).
   app.delete('/api/me/account', { preHandler: [requireAuth] }, async (request, reply) => {
-    await db.delete(schema.users).where(eq(schema.users.id, request.userId));
+    await eraseAccount(db, request.userId, getExternalStores());
     return reply.status(204).send();
   });
 

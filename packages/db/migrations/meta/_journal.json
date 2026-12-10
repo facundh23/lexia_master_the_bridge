@@ -71,6 +71,13 @@
       "when": 1796753065190,
       "tag": "0009_funny_solo",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796755825948,
+      "tag": "0010_lonely_major_mapleleaf",
+      "breakpoints": true
     }
   ]
 }

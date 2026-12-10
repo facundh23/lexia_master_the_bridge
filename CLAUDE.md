@@ -32,6 +32,7 @@ Full design: `docs/superpowers/specs/2026-05-01-lexia-design.md`. ADRs: `docs/ad
 - **Security and compliance**:
   - Design: `docs/superpowers/specs/2026-08-02-security-compliance-hardening-design.md`.
   - Compliance: `docs/compliance/` (DPIA, AI Act).
+  - Borrado y retención (SPEC 07): `apps/api/src/privacy/`. `DELETE /api/me/account` borra PostgreSQL y después MinIO, Chroma y Langfuse; lo que falla va a `pending_erasures`. La purga diaria (`pnpm retention`) aplica `RETENTION`, que los documentos legales deben citar (lo comprueba un test). Langfuse v2 no tiene API de borrado: se borra en su base de datos (`LANGFUSE_DATABASE_URL`).
   - Eval and thresholds: `docs/MODEL_CARD.md`.
 
 ## Workflow

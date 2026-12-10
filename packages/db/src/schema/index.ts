@@ -6,3 +6,4 @@ export * from './ccse.js';
 export * from './reminders.js';
 export * from './professional.js';
 export * from './eval.js';
+export * from './privacy.js';

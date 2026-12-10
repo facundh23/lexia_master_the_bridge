@@ -4,12 +4,19 @@ import { buildServer } from '../src/server.js';
 import { createDb, schema } from '@lexia/db';
 import { eq } from 'drizzle-orm';
 
-vi.mock('@lexia/core/storage', () => ({
-  createMinioClient: vi.fn(() => ({
+const storage = vi.hoisted(() => ({
+  minio: {
     bucketExists: vi.fn().mockResolvedValue(true),
     putObject: vi.fn().mockResolvedValue(undefined),
-  })),
+  },
   ensureBucket: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@lexia/core/storage', () => ({
+  createMinioClient: vi.fn(() => storage.minio),
+  ensureBucket: storage.ensureBucket,
+  sanitizePdf: vi.fn(() => ({ safe: true })),
+  MAX_PDF_SIZE_BYTES: 10 * 1024 * 1024,
 }));
 
 const DB_URL = process.env.DATABASE_URL ?? '';
@@ -56,5 +63,34 @@ describe('Documents API', () => {
     });
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual([]);
+  });
+
+  it('POST /api/documents/upload — crea el bucket si no existe antes de guardar el archivo', async () => {
+    const boundary = 'lexia-test-boundary';
+    const payload = [
+      `--${boundary}`,
+      'Content-Disposition: form-data; name="file"; filename="nota.txt"',
+      'Content-Type: text/plain',
+      '',
+      'hola',
+      `--${boundary}--`,
+      '',
+    ].join('\r\n');
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/documents/upload',
+      headers: {
+        cookie: sessionCookie,
+        'content-type': `multipart/form-data; boundary=${boundary}`,
+      },
+      payload,
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(storage.ensureBucket).toHaveBeenCalledWith(storage.minio, 'lexia-uploads');
+    expect(storage.ensureBucket.mock.invocationCallOrder[0]!).toBeLessThan(
+      storage.minio.putObject.mock.invocationCallOrder[0]!,
+    );
   });
 });
