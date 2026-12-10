@@ -120,7 +120,7 @@ Si falta `LANGFUSE_DATABASE_URL`, `deleteTraces` y la purga de trazas no hacen n
 
 ## Criterios de aceptación
 
-- [ ] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI.
+- [x] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI.
 - [x] Al borrar la cuenta no queda en MinIO ningún objeto con el prefijo `<userId>/`, ni en Langfuse ninguna traza con su `userId` (comprobado en la prueba real).
 - [x] Si un almacén externo falla, la cuenta se borra igual (204), queda una fila en `pending_erasures` y el worker la resuelve cuando el almacén vuelve.
 - [x] La purga borra el audit log de más de un año, las trazas de más de 90 días y las sesiones y verificaciones caducadas, y conserva lo demás.
