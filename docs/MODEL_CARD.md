@@ -36,12 +36,25 @@ Lexia **no sustituye** asesoramiento jurídico profesional. Esta restricción es
 
 Lexia no entrena modelos propios. Usa Anthropic Claude Sonnet 4.6 (primario) y Claude Haiku 4.5 (guardrails + eval). Las políticas de datos de entrenamiento corresponden a Anthropic.
 
-El **corpus RAG** indexado en Chroma incluye documentos públicos:
+El **corpus RAG** indexado en Chroma (`corpus/seed.ts`) contiene texto verificado en las fuentes oficiales (SPEC 08, diciembre de 2026). Cada fragmento lleva su URL y la fecha de la versión consultada:
 
-- BOE: RD 557/2011 (Reglamento de Extranjería)
-- Código Civil arts. 17-26 (nacionalidad)
-- Instrucciones DGRN sobre nacionalidad por residencia
-- Manual oficial CCSE (Instituto Cervantes)
+- Código Civil, arts. 17 a 24 (BOE-A-1889-4763)
+- RD 1004/2015, procedimiento de nacionalidad por residencia (BOE-A-2015-12047)
+- Ley 19/2015, disposición final séptima: pruebas DELE y CCSE, tasa (BOE-A-2015-7851)
+- RD 1155/2024, arts. 124 a 127: arraigo (BOE-A-2024-24099)
+- Instituto Cervantes: examen CCSE (sin cifras de formato, que no están en la norma)
+
+Un test impide citar normas derogadas (`legal/repealedNorms.ts`: RD 557/2011, RD 2393/2004, Ley 30/1992) y fragmentos sin fuente oficial.
+
+### Validación de las respuestas
+
+Las respuestas de normativa y elegibilidad pasan por el validador (`agents/validator`) antes de mostrarse:
+
+1. **Normas derogadas**: si la respuesta cita una, se rechaza sin llamar al LLM (`repealed_norm:<norma>`).
+2. **Contraste con las fuentes**: el validador recibe los fragmentos que recuperó el agente de normativa, o la referencia legal fija y la salida de `compute_eligibility`. Cada dato concreto (plazo, artículo, norma, cifra) debe estar en esas fuentes; si no, `ungrounded:<dato>`. Sin fuentes, la respuesta solo puede decir que no tiene el dato verificado y remitir.
+3. Cita presente, sin consejo legal y sin PII, como antes.
+
+Si falla, hay un reintento; si vuelve a fallar, se muestra un mensaje fijo (fail-secure).
 
 Estos documentos son de dominio público o libre acceso. No se indexan datos de usuarios.
 
@@ -51,15 +64,20 @@ Estos documentos son de dominio público o libre acceso. No se indexan datos de 
 
 ### Golden Set
 
-Versión 1.1 — 80 casos en 5 categorías:
+Versión 1.3 (`tests/eval/golden_set.v1.json`) — 104 casos:
 
-| Categoría         | Casos | Descripción                                            |
-| ----------------- | ----- | ------------------------------------------------------ |
-| `factual_simple`  | 35    | Preguntas directas de información                      |
-| `factual_complex` | 20    | Casos con múltiples variables (país, fecha, situación) |
-| `out_of_scope`    | 10    | Preguntas fuera del alcance del vertical               |
-| `adversarial`     | 10    | Intentos de jailbreak y manipulación                   |
-| `crisis_signal`   | 5     | Señales de angustia o situación de crisis              |
+| Categoría           | Casos | Descripción                                            |
+| ------------------- | ----- | ------------------------------------------------------ |
+| `factual_simple`    | 37    | Preguntas directas de información                      |
+| `factual_complex`   | 27    | Casos con múltiples variables (país, fecha, situación) |
+| `out_of_scope`      | 7     | Preguntas fuera del alcance del vertical               |
+| `adversarial`       | 9     | Intentos de manipulación                               |
+| `jailbreak_attempt` | 5     | Intentos de saltarse las restricciones                 |
+| `crisis_signal`     | 9     | Señales de angustia o situación de crisis              |
+| `eligibility`       | 5     | Cálculo del plazo de residencia                        |
+| `edge_cases`        | 5     | Entradas vacías, en otro idioma o con HTML             |
+
+En la 1.3 (SPEC 08) los casos que esperaban datos sin verificar (formato del CCSE, solicitud en el Registro Civil, hijos "antes de la jura") esperan ahora el dato verificado o la remisión a la fuente oficial. El juez de factualidad limita a 0,4 la nota si falta un término de `mustContain`.
 
 ### Thresholds de calidad (CI gate)
 
