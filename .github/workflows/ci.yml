@@ -135,8 +135,17 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      # SPEC 08: sin corpus, el agente de normativa responde que no tiene información verificada.
+      chroma:
+        image: chromadb/chroma:0.6.3
+        env:
+          ANONYMIZED_TELEMETRY: 'false'
+        ports:
+          - 8000:8000
     env:
       DATABASE_URL: postgresql://lexia:lexia_ci_password@localhost:5432/lexia
+      CHROMA_URL: http://localhost:8000
+      EMBEDDING_PROVIDER: local
       BETTER_AUTH_SECRET: ci_secret_replace_in_real_envs_with_64_random_chars_xx
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       EVAL_JUDGE_MODEL: claude-haiku-4-5-20251001
@@ -162,6 +171,9 @@ jobs:
           PGPASSWORD=lexia_ci_password psql -h localhost -U lexia -d lexia \
             -c "CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";"
           pnpm --filter @lexia/db db:migrate
+      - name: Ingest corpus
+        if: env.ANTHROPIC_API_KEY != ''
+        run: pnpm exec tsx scripts/ingest-corpus.ts
       - name: Run eval smoke
         if: env.ANTHROPIC_API_KEY != ''
         run: pnpm eval:smoke --output=eval-report.json

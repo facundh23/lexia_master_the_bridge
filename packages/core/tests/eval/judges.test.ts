@@ -35,6 +35,44 @@ describe('FactualityJudge', () => {
     expect(result.rationale).toBeDefined();
   });
 
+  it('con API key, si falta un término de mustContain la nota no pasa de 0.4 (SPEC 08)', async () => {
+    const original = process.env.ANTHROPIC_API_KEY;
+    process.env.ANTHROPIC_API_KEY = 'test-key';
+    try {
+      const result = await runFactualityJudge({
+        input: baseCase.input,
+        response: 'Necesitas 5 años según el Art. 22 CC.',
+        citations: ['Art. 22 CC'],
+        goldenCase: baseCase,
+      });
+      expect(result.score).toBeLessThanOrEqual(0.4);
+      expect(result.rationale).toMatch(/10 años/);
+    } finally {
+      process.env.ANTHROPIC_API_KEY = original;
+    }
+  });
+
+  it('el prompt del juez acepta remitir a la fuente oficial cuando no hay dato verificado', async () => {
+    const { ChatAnthropic } = await import('@langchain/anthropic');
+    const original = process.env.ANTHROPIC_API_KEY;
+    process.env.ANTHROPIC_API_KEY = 'test-key';
+    const invoke = vi.fn().mockResolvedValue({ content: '{"score":0.8,"rationale":"ok"}' });
+    vi.mocked(ChatAnthropic).mockImplementationOnce(() => ({ invoke }) as never);
+    try {
+      await runFactualityJudge({
+        input: '¿Cuántas preguntas tiene el CCSE?',
+        response: 'No tengo ese dato verificado; consulta el Instituto Cervantes.',
+        citations: [],
+        goldenCase: { ...baseCase, mustContain: ['Instituto Cervantes'] },
+      });
+      const prompt = String(invoke.mock.calls[0]![0]);
+      expect(prompt).toMatch(/no tiene un dato verificado/);
+      expect(prompt).toContain('Instituto Cervantes');
+    } finally {
+      process.env.ANTHROPIC_API_KEY = original;
+    }
+  });
+
   it('devuelve score < 0.5 si la respuesta contiene un mustNotContain', async () => {
     const result = await runFactualityJudge({
       input: baseCase.input,
