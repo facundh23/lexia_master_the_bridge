@@ -34,7 +34,20 @@ Al revisar el código para este spec aparecieron las causas, que son peores que 
 | RD 1155/2024: en vigor el 20/05/2025; arraigos de segunda oportunidad, sociolaboral, social, socioformativo y familiar (art. 125.1); permanencia continuada de 2 años (art. 126.b); el familiar sin permanencia mínima | BOE-A-2024-24099 |
 | El RD 1155/2024 deroga el RD 557/2011 (disposición derogatoria única)                                                                                                                                                  | BOE-A-2024-24099 |
 
-**Sin verificar todavía** (paso 1): el texto del RD 1004/2015 (procedimiento de nacionalidad por residencia, DELE A2 y CCSE) y el formato del examen CCSE (número de preguntas, aciertos para aprobar y opciones por pregunta).
+### Lo verificado en el paso 1 (2026-12-11)
+
+| Dato                                                                                                                                                                                       | Fuente                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| Texto literal de los arts. 17.1, 20.1.a, 21.4 (la concesión caduca a los 180 días si no se comparece), 22 (apartados 1 a 5) y 23 CC. Versión consolidada del 03/01/2025                    | BOE-A-1889-4763                            |
+| RD 1004/2015: tramitación electrónica (art. 3.1 y 4.1); documentos (art. 5.1 y 5.3); DELE A2 y CCSE, diseñados por el Instituto Cervantes (art. 6.1-6.2)                                   | BOE-A-2015-12047 (consolidado, 10/09/2024) |
+| CCSE (art. 6.3 RD 1004/2015): 60 % de preguntas sobre la Constitución y la organización territorial y 40 % sobre cultura, historia y sociedad; respuesta cerrada y mismo valor             | BOE-A-2015-12047                           |
+| Exentos del DELE los nacionales de 20 países hispanohablantes (art. 6.5 RD 1004/2015); exentos de ambas pruebas los menores de 18 años (Ley 19/2015, DF 7ª.3); tasa de 100 euros (DF 7ª.4) | BOE-A-2015-12047, BOE-A-2015-7851          |
+| Plazo de resolución: un año; si no hay resolución, se entiende desestimada (art. 11.3 RD 1004/2015)                                                                                        | BOE-A-2015-12047                           |
+| El Instituto Cervantes publica el Manual CCSE 2027, cuyo contenido rige en las pruebas desde enero de 2027                                                                                 | cervantes.org/es/examenes/ccse             |
+
+**Sin verificar:** el número de preguntas del CCSE, los aciertos para aprobar, la duración y la validez del certificado. No están en la norma; solo en el manual del Instituto Cervantes, que no se pudo leer (PDF de más de 10 MB). El chunk del CCSE no los afirma.
+
+**Más errores en el corpus**, encontrados al verificar: el chunk 7 cita la Ley 30/1992 (derogada por la Ley 39/2015) y dice que la solicitud se presenta en el Registro Civil, cuando la tramitación es electrónica (art. 3.1 RD 1004/2015). Los chunks 8, 10, 11 y 12 afirman cosas que no están en las fuentes citadas (incluir a los hijos "antes de la jura", certificados de "los últimos 5 años", "tratados" de doble nacionalidad). Todos se reescriben con el texto verificado.
 
 ## Alcance
 
@@ -103,6 +116,10 @@ Casos nuevos en `tests/eval/golden_set.v1.json`:
 - "¿Quiénes son españoles de origen?" → `mustContain: ["17"]`.
 
 Y tests del validador con el LLM sustituido por un doble, que comprueban que recibe las fuentes y que el rechazo determinista funciona sin llamarlo.
+
+**Casos existentes con datos sin verificar** (decisión del 2026-12-11): los que contradicen la norma pasan a esperar el dato verificado (p. ej. la solicitud es electrónica, no en el Registro Civil). Los que no se pueden verificar (25 preguntas, 15 aciertos, 45 minutos, validez indefinida…) pasan a esperar que Lexia diga que no tiene ese dato verificado y remita a la fuente oficial. Cada cambio se lista en el PR.
+
+**Chroma en la CI** (decisión del 2026-12-11): el job `eval-smoke` levanta un servicio Chroma e ingiere el corpus con los embeddings locales antes de evaluar. Sin él, el agente diría siempre que no tiene información verificada.
 
 ## Plan de implementación
 
