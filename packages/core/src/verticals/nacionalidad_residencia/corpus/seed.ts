@@ -31,7 +31,7 @@ const CCSE_CERVANTES = {
   publishedDate: '2026-12-11',
 } as const;
 
-const rawChunks: Omit<CorpusChunk, 'id' | 'chunkHash'>[] = [
+const rawChunks: Omit<CorpusChunk, 'id' | 'chunkHash' | 'vertical' | 'visibility'>[] = [
   {
     ...CODIGO_CIVIL,
     chunkIdx: 0,
