@@ -10,10 +10,11 @@ export const nacionalidadResidencia: VerticalDefinition = {
   corpus: {
     namespace: 'vertical:nacionalidad_residencia',
     sources: [
-      'BOE (RD 557/2011 - Reglamento de Extranjería)',
-      'Código Civil arts. 17-26 (nacionalidad)',
-      'Instrucciones DGRN sobre nacionalidad por residencia',
-      'Manual oficial CCSE (Instituto Cervantes)',
+      'Código Civil, arts. 17 a 24 (BOE-A-1889-4763)',
+      'RD 1004/2015, procedimiento de nacionalidad por residencia (BOE-A-2015-12047)',
+      'Ley 19/2015, disposición final séptima (BOE-A-2015-7851)',
+      'RD 1155/2024, arts. 124 a 127: arraigo (BOE-A-2024-24099)',
+      'Instituto Cervantes: examen CCSE',
     ],
   },
   intake: {
@@ -21,31 +22,31 @@ export const nacionalidadResidencia: VerticalDefinition = {
   },
   reminders: [
     {
-      slug: 'children_before_oath',
-      label: 'Incluir hijos antes de la jura',
+      slug: 'children_option',
+      label: 'Hijos menores: derecho de opción',
       description:
-        'Los hijos menores de 14 años pueden adquirir la nacionalidad junto con el progenitor. Deben incluirse antes de la jura, al presentar la documentación.',
+        'Las personas que estén o hayan estado sujetas a la patria potestad de un español tienen derecho a optar por la nacionalidad española (art. 20.1.a CC). Los menores de 18 años están exentos de las pruebas DELE y CCSE (Ley 19/2015, DF 7ª).',
       defaultDaysBeforeDeadline: 30,
     },
     {
       slug: 'gather_documents',
       label: 'Reunir documentación completa',
       description:
-        'Reúne toda la documentación necesaria: certificado de nacimiento, antecedentes penales (país de origen y España), empadronamiento, certificado de integración.',
+        'Documentos del art. 5 RD 1004/2015: solicitud en modelo normalizado, certificado de nacimiento del país de origen legalizado y traducido, pasaporte, justificante de la tasa y certificado de antecedentes penales del país de origen legalizado y traducido.',
       defaultDaysBeforeDeadline: 60,
     },
     {
       slug: 'schedule_ccse_exam',
       label: 'Reservar plaza para el examen CCSE',
       description:
-        'El examen CCSE se realiza en centros del Instituto Cervantes. Reserva plaza con antelación suficiente, ya que las plazas se agotan rápidamente.',
+        'El DELE A2 y el CCSE los diseña y administra el Instituto Cervantes (art. 6 RD 1004/2015). Consulta las convocatorias en su web.',
       defaultDaysBeforeDeadline: 90,
     },
     {
-      slug: 'book_registry_appointment',
-      label: 'Pedir cita en el Registro Civil',
+      slug: 'oath_after_grant',
+      label: 'Jura o promesa tras la concesión',
       description:
-        'Solicita cita previa en el Registro Civil de tu localidad para presentar la solicitud de nacionalidad. Los tiempos de espera pueden ser largos.',
+        'La concesión caduca a los ciento ochenta días de su notificación si en ese plazo no se comparece para jurar o prometer y cumplir los requisitos del art. 23 CC (art. 21.4 CC).',
       defaultDaysBeforeDeadline: 14,
     },
   ],

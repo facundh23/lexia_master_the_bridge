@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SEED_CHUNKS } from '../../src/verticals/nacionalidad_residencia/corpus/seed.js';
 import { findRepealedNorms } from '../../src/legal/repealedNorms.js';
+import { nacionalidadResidencia } from '../../src/verticals/nacionalidad_residencia/manifest.js';
 
 const OFFICIAL_HOSTS = ['www.boe.es', 'cervantes.org'];
 
@@ -69,5 +70,19 @@ describe('corpus semilla de nacionalidad por residencia', () => {
     expect(chunk).toBeDefined();
     expect(chunk!.text).not.toMatch(/25 preguntas|45 minutos|validez indefinida/);
     expect(chunk!.text).toMatch(/sesenta por ciento/);
+  });
+});
+
+describe('manifest del vertical (lo que ven los clientes MCP)', () => {
+  const text = JSON.stringify(nacionalidadResidencia);
+
+  it('no cita normas derogadas ni datos que el corpus ya no afirma', () => {
+    expect(findRepealedNorms(text)).toEqual([]);
+    expect(text).not.toMatch(/antes de la jura|cita previa en el Registro Civil|DGRN/);
+  });
+
+  it('las fuentes del corpus son las verificadas', () => {
+    expect(nacionalidadResidencia.corpus.sources.join(' ')).toMatch(/RD 1004\/2015/);
+    expect(nacionalidadResidencia.corpus.sources.join(' ')).toMatch(/RD 1155\/2024/);
   });
 });
