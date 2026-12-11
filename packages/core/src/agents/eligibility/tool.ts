@@ -126,7 +126,7 @@ export const ABSENCES_NOTE =
   'Las ausencias prolongadas o no justificadas pueden romper la continuidad de la residencia. El Código Civil no fija un límite: se valora caso por caso.';
 
 export const IRREGULAR_REVIEW_REASON =
-  'La residencia irregular no computa para el plazo de la nacionalidad (art. 22.3 CC). Hay vías de regularización que conviene revisar con un profesional.';
+  'La residencia irregular no computa para el plazo de la nacionalidad (art. 22.3 CC): el plazo empieza a contar desde que se tiene residencia legal. Una vía habitual para obtenerla es el arraigo (RD 1155/2024, art. 126): con carácter general exige dos años de permanencia continuada en España, y el arraigo familiar no exige un periodo mínimo de permanencia. Los requisitos de cada tipo de arraigo conviene revisarlos con un profesional.';
 
 export const COMPLEX_CIRCUMSTANCE_REVIEW_REASON =
   'Este supuesto del art. 22.2 CC tiene requisitos que el cálculo no puede comprobar (plazos de la opción, guarda durante dos años seguidos u origen español de los ascendientes).';

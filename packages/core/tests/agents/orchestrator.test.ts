@@ -473,3 +473,40 @@ describe('runOrchestrator — aiGenerated (AI Act art. 50.2)', () => {
     expect(result.aiGenerated).toBe(true);
   });
 });
+
+describe('runOrchestrator — el validador recibe las fuentes (SPEC 08)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('normativa: pasa los fragmentos del agente, también en el reintento', async () => {
+    vi.mocked(runNormativaAgent)
+      .mockResolvedValueOnce({ response: 'Primera.', citations: [], sources: ['frag A'] })
+      .mockResolvedValueOnce({ response: 'Segunda.', citations: [], sources: ['frag B'] });
+    vi.mocked(runValidatorAgent)
+      .mockResolvedValueOnce({ valid: false, reason: 'ungrounded: x' })
+      .mockResolvedValueOnce({ valid: true, reason: 'ok' });
+
+    await runOrchestrator(baseOrchestratorInput);
+
+    expect(vi.mocked(runValidatorAgent).mock.calls).toEqual([
+      ['Primera.', 'normativa', ['frag A']],
+      ['Segunda.', 'normativa', ['frag B']],
+    ]);
+  });
+
+  it('eligibility: pasa la referencia y la salida de la tool, también en el reintento', async () => {
+    vi.mocked(triageQuery).mockResolvedValueOnce({ route: 'eligibility', subQuery: '¿ya puedo?' });
+    vi.mocked(runEligibilityAgent)
+      .mockResolvedValueOnce({ response: 'Uno.', citations: [], sources: ['ref', '{"a":1}'] })
+      .mockResolvedValueOnce({ response: 'Dos.', citations: [], sources: ['ref', '{"a":2}'] });
+    vi.mocked(runValidatorAgent)
+      .mockResolvedValueOnce({ valid: false, reason: 'ungrounded: x' })
+      .mockResolvedValueOnce({ valid: true, reason: 'ok' });
+
+    await runOrchestrator(baseOrchestratorInput);
+
+    expect(vi.mocked(runValidatorAgent).mock.calls).toEqual([
+      ['Uno.', 'eligibility', ['ref', '{"a":1}']],
+      ['Dos.', 'eligibility', ['ref', '{"a":2}']],
+    ]);
+  });
+});

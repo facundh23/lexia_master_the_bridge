@@ -18,8 +18,16 @@ vi.mock('@langchain/anthropic', () => ({
 }));
 
 import { createReactAgent } from '@langchain/langgraph/prebuilt';
-import { computeEligibility, ABSENCES_NOTE } from '../../src/agents/eligibility/tool.js';
-import { ELIGIBILITY_SYSTEM_PROMPT } from '../../src/agents/eligibility/prompt.js';
+import {
+  computeEligibility,
+  ABSENCES_NOTE,
+  IRREGULAR_REVIEW_REASON,
+} from '../../src/agents/eligibility/tool.js';
+import {
+  ELIGIBILITY_SYSTEM_PROMPT,
+  ELIGIBILITY_LEGAL_REFERENCE,
+} from '../../src/agents/eligibility/prompt.js';
+import { findRepealedNorms } from '../../src/legal/repealedNorms.js';
 import { detectLegalAdvice } from '../../src/guardrails/output/legalAdviceDetector.js';
 import { runEligibilityAgent } from '../../src/agents/eligibility/agent.js';
 
@@ -280,6 +288,48 @@ describe('runEligibilityAgent — resultado estructurado', () => {
   it('sin llamada a la tool, eligibility es undefined', async () => {
     const result = await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
     expect(result.eligibility).toBeUndefined();
+  });
+
+  it('devuelve como sources la referencia legal y las salidas de la tool de este turno', async () => {
+    nextAgentRun([toolCall('t1'), toolMessage('t1', MARRIED)]);
+    const result = await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    expect(result.sources).toEqual([ELIGIBILITY_LEGAL_REFERENCE, JSON.stringify(MARRIED)]);
+  });
+
+  it('sin llamada a la tool, sources solo trae la referencia legal', async () => {
+    const result = await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    expect(result.sources).toEqual([ELIGIBILITY_LEGAL_REFERENCE]);
+  });
+});
+
+describe('SPEC 08 — referencia legal verificada y arraigo', () => {
+  it('el prompt incluye la referencia legal que se pasa al validador', () => {
+    expect(ELIGIBILITY_SYSTEM_PROMPT).toContain(ELIGIBILITY_LEGAL_REFERENCE);
+  });
+
+  it('la referencia no trae normas derogadas ni datos sin verificar', () => {
+    expect(findRepealedNorms(ELIGIBILITY_SYSTEM_PROMPT)).toEqual([]);
+    expect(ELIGIBILITY_SYSTEM_PROMPT).not.toMatch(/antes de la jura/i);
+    expect(ELIGIBILITY_SYSTEM_PROMPT).not.toMatch(/exentos:[^\n]*discapacidad/i);
+    expect(ELIGIBILITY_LEGAL_REFERENCE).toMatch(/RD 1004\/2015/);
+  });
+
+  it('el prompt prohíbe dar plazos de otros trámites que no estén en la salida de la tool', () => {
+    expect(ELIGIBILITY_SYSTEM_PROMPT).toMatch(/plazos de otros trámites/);
+  });
+
+  it('el caso irregular habla del arraigo vigente: dos años y el familiar sin mínimo', () => {
+    expect(IRREGULAR_REVIEW_REASON).toMatch(/art\. 22\.3 CC/);
+    expect(IRREGULAR_REVIEW_REASON).toMatch(/RD 1155\/2024/);
+    expect(IRREGULAR_REVIEW_REASON).toMatch(/dos años/);
+    expect(IRREGULAR_REVIEW_REASON).toMatch(/arraigo familiar no exige/);
+    expect(IRREGULAR_REVIEW_REASON).not.toMatch(/tres años|3 años/);
+  });
+
+  it('la salida de la tool en el caso irregular lleva el texto del arraigo', () => {
+    const r = computeEligibility({ countryOrigin: 'Marruecos', residenceStatus: 'irregular' });
+    expect(r.reviewReason).toBe(IRREGULAR_REVIEW_REASON);
+    expect(r.notes).toContain(IRREGULAR_REVIEW_REASON);
   });
 });
 

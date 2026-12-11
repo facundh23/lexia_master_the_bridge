@@ -122,6 +122,7 @@ describe('runValidatorAgent — fail-secure', () => {
     const result = await runValidatorAgent(
       'Según el Art. 22 CC el plazo es de 10 años.',
       'normativa',
+      [],
     );
     expect(result.valid).toBe(false);
     expect(result.reason).toBe('validator_error_fail_secure');
@@ -137,7 +138,7 @@ describe('runValidatorAgent — fail-secure', () => {
         }) as never,
     );
 
-    const result = await runValidatorAgent('alguna respuesta larga aquí', 'normativa');
+    const result = await runValidatorAgent('alguna respuesta larga aquí', 'normativa', []);
     expect(result.valid).toBe(false);
     expect(result.reason).toBe('validator_error_fail_secure');
   });
@@ -147,6 +148,7 @@ describe('runValidatorAgent — fail-secure', () => {
     const result = await runValidatorAgent(
       'alguna respuesta de tema no relacionado',
       'out_of_scope',
+      [],
     );
     expect(result.valid).toBe(true);
     expect(result.reason).toBe('skipped');
@@ -154,7 +156,7 @@ describe('runValidatorAgent — fail-secure', () => {
 
   it('skips validation when ANTHROPIC_API_KEY is missing', async () => {
     delete process.env.ANTHROPIC_API_KEY;
-    const result = await runValidatorAgent('respuesta cualquiera', 'normativa');
+    const result = await runValidatorAgent('respuesta cualquiera', 'normativa', []);
     expect(result.valid).toBe(true);
     expect(result.reason).toBe('skipped');
   });
@@ -172,6 +174,7 @@ describe('runValidatorAgent — fail-secure', () => {
     const result = await runValidatorAgent(
       'Según el Art. 22 CC el plazo es de 10 años. [Lexia no es asesoramiento legal]',
       'normativa',
+      [],
     );
     expect(result.valid).toBe(true);
     expect(result.reason).toBe('all_checks_passed');

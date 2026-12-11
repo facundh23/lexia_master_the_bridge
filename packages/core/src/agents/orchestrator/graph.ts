@@ -34,7 +34,7 @@ async function runNormativaRoute(
   });
   console.log('[orchestrator:normativa] response:', result.response.slice(0, 200));
   onStatus?.('validating');
-  const validation = await runValidatorAgent(result.response, 'normativa');
+  const validation = await runValidatorAgent(result.response, 'normativa', result.sources);
   console.log(
     '[orchestrator:normativa] validation result:',
     validation.valid,
@@ -60,7 +60,7 @@ async function runNormativaRoute(
     forceRetryWithCitationReminder: true,
   });
   onStatus?.('validating');
-  const validation2 = await runValidatorAgent(retry.response, 'normativa');
+  const validation2 = await runValidatorAgent(retry.response, 'normativa', retry.sources);
   if (!validation2.valid) {
     console.log('[orchestrator:normativa] retry also failed:', validation2.reason);
     return {
@@ -113,7 +113,7 @@ export async function runOrchestrator(
         conversationHistory: input.conversationHistory,
       });
       onStatus?.('validating');
-      const validation = await runValidatorAgent(result.response, 'eligibility');
+      const validation = await runValidatorAgent(result.response, 'eligibility', result.sources);
       if (!validation.valid) {
         console.log('[orchestrator:eligibility] retrying with citation reminder...');
         onStatus?.('retrying');
@@ -125,7 +125,7 @@ export async function runOrchestrator(
           forceRetryWithCitationReminder: true,
         });
         onStatus?.('validating');
-        const validation2 = await runValidatorAgent(retry.response, 'eligibility');
+        const validation2 = await runValidatorAgent(retry.response, 'eligibility', retry.sources);
         if (!validation2.valid) {
           console.log('[orchestrator:eligibility] retry also failed:', validation2.reason);
           return {
