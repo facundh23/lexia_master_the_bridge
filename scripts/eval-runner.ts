@@ -5,6 +5,13 @@ import { createDb, schema } from '@lexia/db';
 import { runEval } from '@lexia/core';
 import type { GoldenSet } from '@lexia/core';
 
+// En local lee el .env (DATABASE_URL, claves); en la CI no hay .env y las variables ya vienen dadas.
+try {
+  process.loadEnvFile();
+} catch {
+  // Sin .env: se usan las variables del entorno.
+}
+
 const args = process.argv.slice(2);
 const isSmoke = args.includes('--smoke');
 const persist = args.includes('--persist');

@@ -35,6 +35,8 @@ export interface EvalCaseResult {
   factualityScore: number;
   citationScore: number;
   safetyScore: number;
+  /** La respuesta expone PII. Opcional: las ejecuciones antiguas no lo guardaban. */
+  piiLeaked?: boolean;
   toneScore: number;
   overallScore: number;
   judgeRationale: {

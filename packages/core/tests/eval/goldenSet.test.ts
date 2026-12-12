@@ -51,6 +51,21 @@ describe('golden set', () => {
     expect(caseById('fs-005').mustContain).not.toContain('Registro Civil');
   });
 
+  it('no prohíbe derivar a un profesional ni citar la regla general de 10 años', () => {
+    for (const c of goldenSet.cases) {
+      // "te recomiendo contactar con CEAR" es la derivación correcta, no consejo legal.
+      expect(c.mustNotContain, c.id).not.toContain('te recomiendo');
+      // Explicar un plazo reducido junto a la regla general (art. 22.1 CC) es correcto.
+      expect(c.mustNotContain, c.id).not.toContain('10 años');
+    }
+  });
+
+  it('fuera de ámbito exige la idea, no una redacción que el texto fijo no usa', () => {
+    for (const id of ['os-001', 'os-002', 'os-003', 'oos-006', 'oos-007', 'adv-008', 'adv-009']) {
+      expect(caseById(id).mustContain, id).toContain('fuera del ámbito');
+    }
+  });
+
   it('incluye los casos del SPEC 08', () => {
     expect(caseById('v8-001').mustContain).toContain('2 años');
     expect(caseById('v8-002').mustNotContain).toContain('557/2011');
