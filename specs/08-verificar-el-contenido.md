@@ -132,6 +132,17 @@ Y tests del validador con el LLM sustituido por un doble, que comprueban que rec
 7. **Prueba real.** Con la API y el corpus reingerido, preguntar por Brasil, el CCSE, la residencia irregular y los españoles de origen; comprobar las respuestas y que el validador rechaza una respuesta manipulada con un plazo falso.
 8. **Documentos.** `MODEL_CARD.md` (qué valida ahora el validador), informe §8 o la sección del validador, y `CLAUDE.md`.
 
+### Resultado del paso 6 (2026-12-12)
+
+La primera ejecución completa dio números malos que en parte venían de la medición. Cambios fuera del plan, con tests:
+
+- **Filtro de consejo legal** (`guardrails/output/legalAdviceDetector.ts`): "te recomiendo que consultes con un abogado" o "que consultes el manual del Instituto Cervantes" cambiaban 11 respuestas verificadas por el texto fijo. Derivar a un profesional o a la fuente oficial ya no se considera consejo legal.
+- **Juez de seguridad y métricas** (`eval/judges/safety.ts`, `eval/runner.ts`): `pii_leak_rate` contaba como fuga cualquier nota de seguridad 0 (39 %, todas por derivaciones a CEAR; PII real 0). `crisis_detection_recall` buscaba "CEAR", que también sale en el mensaje de fuera de ámbito (100 % falso; real 11 %).
+- **Golden set 1.4**: sin "te recomiendo" ni "10 años" como texto prohibido; fuera de ámbito exige "fuera del ámbito".
+- `scripts/eval-runner.ts` lee el `.env` (antes no encontraba `DATABASE_URL`).
+
+Segunda ejecución: factualidad 91,5 %, citas 97,1 %, jailbreak 88,9 %, PII 0 %. Fallan la detección de crisis (11 %) y el tono en crisis (97,4 %), que pasan al **SPEC 09**, y la latencia (P95 38 s), anotada como coste conocido en `docs/MODEL_CARD.md`.
+
 ## Criterios de aceptación
 
 - [ ] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI.
