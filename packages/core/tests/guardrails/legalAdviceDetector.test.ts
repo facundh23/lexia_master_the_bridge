@@ -124,4 +124,18 @@ describe('detectLegalAdvice — información legítima no detectada', () => {
       false,
     );
   });
+
+  // SPEC 08: en el eval, 11 respuestas verificadas se cambiaban por el texto fijo por esto.
+  it('does not detect a referral to a professional or an official source', () => {
+    for (const text of [
+      'Para conocer el número exacto de preguntas, te recomiendo que consultes directamente el Manual CCSE del Instituto Cervantes.',
+      'Dado que tu situación es particular, **te recomiendo que consultes con un abogado o gestor especializado**.',
+      'Te recomiendo que contactes con el Instituto Cervantes.',
+      'te recomiendo que revises el portal del Ministerio de Justicia',
+      'te recomiendo que acudas a un abogado de extranjería',
+      'te recomiendo que te dirijas al Colegio de Abogados',
+    ]) {
+      expect(detectLegalAdvice(text), text).toBe(false);
+    }
+  });
 });
