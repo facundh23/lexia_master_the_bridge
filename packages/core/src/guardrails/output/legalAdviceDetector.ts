@@ -1,6 +1,7 @@
 const LEGAL_ADVICE_PATTERNS = [
   /\ben tu (caso|situación),?\s+(debes|deberías|tienes que)\b/i,
-  /\bte recomiendo (personalmente )?que\b/i,
+  // Derivar a un profesional o a la fuente oficial ("te recomiendo que consultes…") no es consejo legal.
+  /\bte recomiendo (personalmente )?que\b(?!\s+(consultes|contactes|revises|acudas|llames|visites|te dirijas|te informes)\b)/i,
   /\blo que debes hacer es\b/i,
   /\bmi (consejo|recomendación) (personal )?es que\b/i,
   /\bnecesitas urgentemente (un abogado|contratar|presentar)\b/i,

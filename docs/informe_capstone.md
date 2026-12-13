@@ -23,7 +23,7 @@ Esto genera tres problemas concretos:
 Un modelo como ChatGPT o Claude sin contexto adicional falla en este dominio por varias razones:
 
 1. **Hallucinations sobre legislación**: los LLMs generan texto plausible pero incorrecto sobre artículos legales específicos.
-2. **Falta de actualización**: el RD 557/2011 o las instrucciones de la DGRN (Dirección General de Registros y Notariado) no están bien representadas en los datos de entrenamiento.
+2. **Falta de actualización**: la normativa cambia. El reglamento de extranjería RD 557/2011, que muchos modelos aún citan, lo derogó el RD 1155/2024 en mayo de 2025.
 3. **No hay citas verificables**: en un dominio legal, una respuesta sin fuente es irresponsable.
 4. **No puede razonar sobre casos individuales**: calcular si alguien cumple los años de residencia requiere lógica determinista, no generación de texto.
 
@@ -43,12 +43,15 @@ Lexia es un sistema de IA especializado en inmigración y nacionalidad española
 
 El corpus de conocimiento de Lexia está construido a partir de documentos legales oficiales:
 
-| Fuente                            | Descripción                                               |
-| --------------------------------- | --------------------------------------------------------- |
-| Código Civil (Arts. 17–26)        | Nacionalidad española: adquisición, pérdida, recuperación |
-| RD 557/2011                       | Reglamento de Extranjería: requisitos y procedimiento     |
-| Instrucciones DGRN                | Procedimiento de naturalización por residencia            |
-| Manual CCSE (Instituto Cervantes) | Estructura y contenido del examen de conocimientos        |
+| Fuente                                 | Descripción                                                     |
+| -------------------------------------- | --------------------------------------------------------------- |
+| Código Civil (arts. 17–24)             | Nacionalidad de origen, opción y plazos de residencia (art. 22) |
+| RD 1004/2015                           | Procedimiento de nacionalidad por residencia, DELE y CCSE       |
+| Ley 19/2015, disposición final séptima | Pruebas del Instituto Cervantes, exenciones y tasa              |
+| RD 1155/2024, arts. 124–127            | Arraigo (residencia irregular → residencia legal)               |
+| Instituto Cervantes                    | Qué evalúa el examen CCSE                                       |
+
+Todo el texto se verificó en el BOE y en la web del Instituto Cervantes (SPEC 08). Lo que no se pudo verificar, como el número de preguntas del CCSE, no se afirma.
 
 ### 2.2 Proceso de ingesta (chunking)
 
@@ -224,7 +227,7 @@ No todas las preguntas son iguales. Un sistema que intenta responder todo con el
     │
     ▼
 ┌──────────┐
-│Validator │  ← verifica que el output cumpla reglas
+│Validator │  ← contrasta la respuesta con las fuentes
 └──────────┘
 ```
 
@@ -234,7 +237,9 @@ No todas las preguntas son iguales. Un sistema que intenta responder todo con el
 - `eligibility` → cálculo de si alguien cumple requisitos de residencia
 - `out_of_scope` → preguntas fuera del dominio (se rechaza con un mensaje)
 
-**Agente Normativa:** Realiza la búsqueda RAG y responde con citas legales verificables. Tiene prohibido dar consejo legal directo ("te recomiendo que hagas X").
+**Agente Normativa:** Realiza la búsqueda RAG y responde con citas legales verificables. Tiene prohibido dar consejo legal directo ("te recomiendo que hagas X") y responder de memoria: si la búsqueda no encuentra nada, lo dice y remite a un profesional.
+
+**Validator:** Recibe la respuesta y las fuentes que usó el agente. Rechaza sin llamar al LLM las citas a normas derogadas y, con un modelo pequeño, cualquier plazo, artículo o cifra que no esté en las fuentes (SPEC 08).
 
 **Agente Eligibility:** Calcula si una persona cumple los años de residencia requeridos según el Art. 22 del Código Civil. Este cálculo es **determinista** (no usa generación de texto para el cómputo, solo para la explicación).
 

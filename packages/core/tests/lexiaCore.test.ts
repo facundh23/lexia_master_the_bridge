@@ -21,6 +21,7 @@ import { runLexiaCore, runLexiaCoreStream } from '../src/lexiaCore.js';
 import { upsertEligibilityReview } from '../src/tools/requestHumanReview.js';
 import { DERIVED_NOTICE, RECOMMENDATION_NOTICE } from '../src/agents/eligibility/reviewNotice.js';
 import { detectLegalAdvice } from '../src/guardrails/output/legalAdviceDetector.js';
+import { IRREGULAR_REVIEW_REASON } from '../src/agents/eligibility/tool.js';
 import { getActiveCcseAttempt } from '../src/agents/ccse/agent.js';
 import { runOrchestrator } from '../src/agents/orchestrator/graph.js';
 import type { StreamStatus } from '../src/index.js';
@@ -236,6 +237,36 @@ describe('lexiaCore — derivación a revisión humana (eligibility)', () => {
       expect(result.response).not.toContain('registrada');
     });
 
+    // SPEC 08, prueba real: el agente copió solo la primera frase y se perdió el arraigo.
+    it('si el agente recorta el motivo, lo añade completo antes del aviso', async () => {
+      vi.mocked(runOrchestrator).mockResolvedValueOnce({
+        response:
+          'No se puede calcular todavía (Art. 22.3 CC). La residencia irregular no computa.',
+        citations: ['Art. 22.3 CC'],
+        route: 'eligibility',
+        eligibility: {
+          yearsRequired: 2,
+          specialCase: 'iberoamerican',
+          legalBasis: 'Art. 22.1 CC',
+          notes: [],
+          reviewReason: IRREGULAR_REVIEW_REASON,
+        },
+      });
+      const result = await run({ ...baseInput, conversationId: 'conv-1' });
+
+      expect(result.response).toContain(IRREGULAR_REVIEW_REASON);
+      expect(result.response).toContain('dos años de permanencia continuada');
+      expect(result.response.indexOf(IRREGULAR_REVIEW_REASON)).toBeLessThan(
+        result.response.indexOf(DERIVED_NOTICE),
+      );
+    });
+
+    it('si la respuesta ya trae el motivo literal, no lo repite', async () => {
+      eligibilityTurn(REASON);
+      const result = await run({ ...baseInput, conversationId: 'conv-1' });
+      expect(result.response.split(REASON)).toHaveLength(2);
+    });
+
     it('sin reviewReason no registra ni añade aviso', async () => {
       eligibilityTurn();
       const result = await run({ ...baseInput, conversationId: 'conv-1' });
@@ -283,7 +314,7 @@ describe('lexiaCore — derivación a revisión humana (eligibility)', () => {
     expect(tokens[0]!.endsWith(DERIVED_NOTICE)).toBe(true);
   });
 
-  it('el aviso no repite el motivo (el agente ya lo incluye en su respuesta)', () => {
+  it('el aviso no repite el motivo (lexiaCore lo añade aparte si falta)', () => {
     expect(DERIVED_NOTICE).not.toContain('art. 22.3');
     expect(RECOMMENDATION_NOTICE).not.toContain('art. 22.3');
   });

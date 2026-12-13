@@ -10,7 +10,7 @@ import {
   type EligibilityResult,
   type SpecialCircumstance,
 } from './tool.js';
-import { ELIGIBILITY_SYSTEM_PROMPT } from './prompt.js';
+import { ELIGIBILITY_LEGAL_REFERENCE, ELIGIBILITY_SYSTEM_PROMPT } from './prompt.js';
 import { sanitizeHistory } from '../../guardrails/input/sanitizeHistory.js';
 import { logAgentAction } from '../../nhi/auditLogger.js';
 import { AGENT_IDENTITIES } from '../../nhi/agentIdentities.js';
@@ -45,6 +45,8 @@ export interface EligibilityAgentResult {
   citations: string[];
   /** Resultado de la última llamada a compute_eligibility de este turno, si la hubo. */
   eligibility?: EligibilityResult;
+  /** Referencia legal y salidas de compute_eligibility de este turno: el validador contrasta con ellas. */
+  sources: string[];
 }
 
 const FALLBACK_CITATION = 'Art. 22.1 del Código Civil';
@@ -67,6 +69,14 @@ function lastEligibilityOutput(messages: any[], inputCount: number): Eligibility
     }
   }
   return last;
+}
+
+/** Salidas en texto de compute_eligibility entre los mensajes nuevos del turno. */
+function eligibilityToolOutputs(messages: any[], inputCount: number): string[] {
+  return messages
+    .slice(inputCount)
+    .filter((m) => m?.name === 'compute_eligibility' && typeof m?.tool_call_id === 'string')
+    .map((m) => extractTextContent(m.content));
 }
 
 /** "Art. 22.2.d CC — casado/a…" → "Art. 22.2.d CC". */
@@ -205,5 +215,9 @@ export async function runEligibilityAgent(
     response,
     citations: [eligibility ? citationFrom(eligibility.legalBasis) : FALLBACK_CITATION],
     ...(eligibility && { eligibility }),
+    sources: [
+      ELIGIBILITY_LEGAL_REFERENCE,
+      ...eligibilityToolOutputs(result.messages, messages.length),
+    ],
   };
 }

@@ -4,6 +4,15 @@ import type { ChromaClient } from 'chromadb';
 import type { EmbeddingClient } from '../../rag/embed.js';
 import { retrieveWithACL } from '../../rag/retrieve.js';
 
+export const SEARCH_CORPUS_TOOL_NAME = 'search_corpus';
+
+/** Separa los fragmentos en la salida de la herramienta; el agente lo usa para devolver sources. */
+export const FRAGMENT_SEPARATOR = '\n\n---\n\n';
+
+/** Sin fragmentos no hay base para afirmar nada concreto (SPEC 08). */
+export const NO_VERIFIED_INFO =
+  'No hay información verificada en el corpus para esta consulta. Dile a la persona que no tienes ese dato verificado y remítela a un profesional (abogado o gestor) o al Ministerio de Justicia. No des plazos, artículos, normas ni cifras de memoria.';
+
 export function createSearchCorpusTool(
   chroma: ChromaClient,
   embeddings: EmbeddingClient,
@@ -20,7 +29,7 @@ export function createSearchCorpusTool(
         });
 
         if (results.length === 0) {
-          return 'No se encontró información relevante en el corpus para esta consulta. Responde desde tu conocimiento general sobre la normativa española, citando siempre la fuente legal específica (por ejemplo, RD 1004/2015, Art. 22 del Código Civil, Convenio de La Haya, etc.).';
+          return NO_VERIFIED_INFO;
         }
 
         return results
@@ -30,14 +39,14 @@ export function createSearchCorpusTool(
               : r.chunk.sourceType;
             return `[Fragmento ${i + 1} — ${source}]\n${r.chunk.text}`;
           })
-          .join('\n\n---\n\n');
+          .join(FRAGMENT_SEPARATOR);
       } catch (err) {
         console.error('[search_corpus] error al buscar en Chroma:', String(err));
-        return 'No se pudo acceder al corpus en este momento. Responde basándote en tu conocimiento general sobre la normativa española de nacionalidad, citando siempre la fuente legal específica (por ejemplo, RD 1004/2015, Art. 22 del Código Civil, Convenio de La Haya, etc.).';
+        return NO_VERIFIED_INFO;
       }
     },
     {
-      name: 'search_corpus',
+      name: SEARCH_CORPUS_TOOL_NAME,
       description:
         'Busca información legal en el corpus de nacionalidad española por residencia. Úsala para responder cualquier pregunta factual sobre requisitos, plazos, documentación o procedimientos.',
       schema: z.object({

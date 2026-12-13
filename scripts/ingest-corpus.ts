@@ -2,7 +2,7 @@
 /**
  * One-shot corpus ingestion script.
  * Run: tsx scripts/ingest-corpus.ts
- * Requires: CHROMA_URL (default http://localhost:8000) and OPENAI_API_KEY env vars
+ * Requires: CHROMA_URL (default http://localhost:8000). Embeddings: EMBEDDING_PROVIDER (local por defecto).
  */
 import 'dotenv/config';
 import { createChromaClient, ensureCollection } from '../packages/core/src/storage/chroma.js';

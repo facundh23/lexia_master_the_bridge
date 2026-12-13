@@ -3,7 +3,12 @@ import { ChatAnthropic } from '@langchain/anthropic';
 import { HumanMessage, AIMessage, SystemMessage } from '@langchain/core/messages';
 import { createChromaClient } from '../../storage/chroma.js';
 import { createEmbeddingClient } from '../../rag/embed.js';
-import { createSearchCorpusTool } from './tools.js';
+import {
+  createSearchCorpusTool,
+  FRAGMENT_SEPARATOR,
+  NO_VERIFIED_INFO,
+  SEARCH_CORPUS_TOOL_NAME,
+} from './tools.js';
 import { NORMATIVA_SYSTEM_PROMPT } from './prompt.js';
 import { sanitizeHistory } from '../../guardrails/input/sanitizeHistory.js';
 import { checkForCitations } from '../../guardrails/output/citationEnforcer.js';
@@ -33,6 +38,18 @@ export interface AgentRunInput {
 export interface AgentRunResult {
   response: string;
   citations: string[];
+  /** Fragmentos que devolvió search_corpus: el validador contrasta la respuesta con ellos. */
+  sources: string[];
+}
+
+function extractSources(messages: Array<{ name?: unknown; content?: unknown }>): string[] {
+  return messages
+    .filter((m) => m.name === SEARCH_CORPUS_TOOL_NAME)
+    .map((m) => extractTextContent(m.content))
+    .filter((text) => text !== NO_VERIFIED_INFO)
+    .flatMap((text) => text.split(FRAGMENT_SEPARATOR))
+    .map((fragment) => fragment.trim())
+    .filter((fragment) => fragment.length > 0);
 }
 
 export async function runNormativaAgent(input: AgentRunInput): Promise<AgentRunResult> {
@@ -45,12 +62,15 @@ export async function runNormativaAgent(input: AgentRunInput): Promise<AgentRunR
     },
   });
 
-  const tools = [];
-  if (process.env.OPENAI_API_KEY) {
-    const chroma = createChromaClient();
-    const embeddings = createEmbeddingClient();
-    tools.push(createSearchCorpusTool(chroma, embeddings, input.userId, input.vertical));
-  }
+  // Siempre: los embeddings son locales por defecto (EMBEDDING_PROVIDER), no dependen de OpenAI.
+  const tools = [
+    createSearchCorpusTool(
+      createChromaClient(),
+      createEmbeddingClient(),
+      input.userId,
+      input.vertical,
+    ),
+  ];
 
   const agent = createReactAgent({
     llm: model as any,
@@ -58,7 +78,7 @@ export async function runNormativaAgent(input: AgentRunInput): Promise<AgentRunR
   });
 
   const userContent = input.forceRetryWithCitationReminder
-    ? `${input.content}\n\n[Por favor, incluye al menos una cita legal específica como "Art. X del Código Civil" o "Art. Y del RD 557/2011" en tu respuesta]`
+    ? `${input.content}\n\n[Por favor, incluye al menos una cita legal específica (artículo y norma) tomada de los fragmentos que devuelva search_corpus]`
     : input.content;
 
   const safeHistory = sanitizeHistory(input.conversationHistory);
@@ -93,5 +113,5 @@ export async function runNormativaAgent(input: AgentRunInput): Promise<AgentRunR
     details: { citationsCount: citations.length },
   });
 
-  return { response, citations };
+  return { response, citations, sources: extractSources(result.messages) };
 }

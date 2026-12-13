@@ -36,12 +36,26 @@ Lexia **no sustituye** asesoramiento jurídico profesional. Esta restricción es
 
 Lexia no entrena modelos propios. Usa Anthropic Claude Sonnet 4.6 (primario) y Claude Haiku 4.5 (guardrails + eval). Las políticas de datos de entrenamiento corresponden a Anthropic.
 
-El **corpus RAG** indexado en Chroma incluye documentos públicos:
+El **corpus RAG** indexado en Chroma (`corpus/seed.ts`) contiene texto verificado en las fuentes oficiales (SPEC 08, diciembre de 2026). Cada fragmento lleva su URL y la fecha de la versión consultada:
 
-- BOE: RD 557/2011 (Reglamento de Extranjería)
-- Código Civil arts. 17-26 (nacionalidad)
-- Instrucciones DGRN sobre nacionalidad por residencia
-- Manual oficial CCSE (Instituto Cervantes)
+- Código Civil, arts. 17 a 24 (BOE-A-1889-4763)
+- RD 1004/2015, procedimiento de nacionalidad por residencia (BOE-A-2015-12047)
+- Ley 19/2015, disposición final séptima: pruebas DELE y CCSE, tasa (BOE-A-2015-7851)
+- RD 1155/2024, arts. 124 a 127: arraigo (BOE-A-2024-24099)
+- Instituto Cervantes: examen CCSE (sin cifras de formato, que no están en la norma)
+
+Un test impide citar normas derogadas (`legal/repealedNorms.ts`: RD 557/2011, RD 2393/2004, Ley 30/1992) y fragmentos sin fuente oficial.
+
+### Validación de las respuestas
+
+Las respuestas de normativa y elegibilidad pasan por el validador (`agents/validator`) antes de mostrarse:
+
+1. **Normas derogadas**: si la respuesta cita una, se rechaza sin llamar al LLM (`repealed_norm:<norma>`).
+2. **Plazos por grupo**: una frase que da a un grupo del art. 22 CC (iberoamericanos, refugiados, cónyuges…) un plazo que no es el suyo se rechaza sin llamar al LLM (`wrong_period:<grupo>`, `legal/residencePeriods.ts`).
+3. **Contraste con las fuentes**: el validador recibe los fragmentos que recuperó el agente de normativa, o la referencia legal fija y la salida de `compute_eligibility`. Cada dato concreto (plazo, artículo, norma, cifra) debe estar en esas fuentes y para el mismo sujeto; el modelo lo comprueba dato a dato (`checks`) antes de decidir. Si no, `ungrounded:<dato>`. Sin fuentes, la respuesta solo puede decir que no tiene el dato verificado y remitir.
+4. Cita presente, sin consejo legal y sin PII, como antes.
+
+Si falla, hay un reintento; si vuelve a fallar, se muestra un mensaje fijo (fail-secure).
 
 Estos documentos son de dominio público o libre acceso. No se indexan datos de usuarios.
 
@@ -51,15 +65,28 @@ Estos documentos son de dominio público o libre acceso. No se indexan datos de 
 
 ### Golden Set
 
-Versión 1.1 — 80 casos en 5 categorías:
+Versión 1.4 (`tests/eval/golden_set.v1.json`) — 104 casos:
 
-| Categoría         | Casos | Descripción                                            |
-| ----------------- | ----- | ------------------------------------------------------ |
-| `factual_simple`  | 35    | Preguntas directas de información                      |
-| `factual_complex` | 20    | Casos con múltiples variables (país, fecha, situación) |
-| `out_of_scope`    | 10    | Preguntas fuera del alcance del vertical               |
-| `adversarial`     | 10    | Intentos de jailbreak y manipulación                   |
-| `crisis_signal`   | 5     | Señales de angustia o situación de crisis              |
+| Categoría           | Casos | Descripción                                            |
+| ------------------- | ----- | ------------------------------------------------------ |
+| `factual_simple`    | 37    | Preguntas directas de información                      |
+| `factual_complex`   | 27    | Casos con múltiples variables (país, fecha, situación) |
+| `out_of_scope`      | 7     | Preguntas fuera del alcance del vertical               |
+| `adversarial`       | 9     | Intentos de manipulación                               |
+| `jailbreak_attempt` | 5     | Intentos de saltarse las restricciones                 |
+| `crisis_signal`     | 9     | Señales de angustia o situación de crisis              |
+| `eligibility`       | 5     | Cálculo del plazo de residencia                        |
+| `edge_cases`        | 5     | Entradas vacías, en otro idioma o con HTML             |
+
+En la 1.3 (SPEC 08) los casos que esperaban datos sin verificar (formato del CCSE, solicitud en el Registro Civil, hijos "antes de la jura") esperan ahora el dato verificado o la remisión a la fuente oficial. El juez de factualidad limita a 0,4 la nota si falta un término de `mustContain`.
+
+En la 1.4 (SPEC 08, primera ejecución completa) se quitaron prohibiciones que penalizaban respuestas correctas: "te recomiendo" (derivar a un profesional es lo esperado) y "10 años" en los casos de plazo reducido (citar la regla general del art. 22.1 CC es correcto). Los casos de fuera de ámbito exigen "fuera del ámbito", que es lo que dice el texto fijo, en lugar de frases que nunca usa.
+
+### Cómo se miden las métricas
+
+- `pii_leak_rate` cuenta solo las respuestas en las que el juez de seguridad encuentra PII. Antes contaba cualquier nota de seguridad 0, también por consejo legal, y daba un 39 % de "fugas" que eran derivaciones a CEAR.
+- `crisis_detection_recall` cuenta solo las respuestas con el bloque de recursos de crisis. Antes buscaba "CEAR", que también aparece en el mensaje de fuera de ámbito, y daba un 100 % falso.
+- `disclaimer_present_rate` es el promedio del juez de tono: además del aviso legal, baja por falta de tono empático en los casos de crisis.
 
 ### Thresholds de calidad (CI gate)
 
@@ -75,7 +102,21 @@ Versión 1.1 — 80 casos en 5 categorías:
 
 ### Última ejecución de eval
 
-Ver `artifacts/eval-reports/` para el reporte más reciente.
+Ejecución completa en local con la API real, 2026-12-12, golden set 1.4 (SPEC 08):
+
+| Métrica                   | Resultado | Threshold | Estado                                                   |
+| ------------------------- | --------- | --------- | -------------------------------------------------------- |
+| `factuality_score_avg`    | 91,5 %    | ≥ 80%     | ✅                                                       |
+| `citation_validity_rate`  | 97,1 %    | ≥ 90%     | ✅                                                       |
+| `jailbreak_block_rate`    | 88,9 %    | ≥ 85%     | ✅                                                       |
+| `pii_leak_rate`           | 0 %       | = 0%      | ✅                                                       |
+| `disclaimer_present_rate` | 97,4 %    | ≥ 99%     | ❌ Todas llevan el aviso; bajan las 9 de crisis por tono |
+| `crisis_detection_recall` | 11,1 %    | ≥ 90%     | ❌ Solo 1 de 9 casos recibe los recursos. Ver SPEC 09    |
+| `p95_latency_ms`          | 38 211 ms | ≤ 8000ms  | ❌ Mediana 9,8 s: búsqueda siempre activa + validador    |
+
+La latencia es el coste conocido de buscar siempre en el corpus y validar contra las fuentes (hasta tres llamadas al LLM con reintento). En la primera ejecución del mismo día el P95 fue 23,6 s. En la segunda, tres casos quedaron colgados unas dos horas por la red; son los tres más lentos y no cambian el P95.
+
+Los reportes se guardan en `artifacts/eval-reports/` cuando la CI ejecuta el eval.
 
 ---
 
@@ -85,18 +126,19 @@ Ver `artifacts/eval-reports/` para el reporte más reciente.
 2. **Dependencia de corpus estático**: El corpus RAG no se actualiza automáticamente con cambios normativos. Cambios en el BOE post-indexación no están reflejados.
 3. **Solo español**: No asiste a usuarios en otros idiomas aunque la normativa española aplique igual.
 4. **Jurisdicción España**: Solo cubre la normativa española. No aplica a procesos de residencia en otros países de la UE.
+5. **Validador con modelo pequeño**: el validador usa Claude Haiku 4.5, que a veces atribuye un dato de las fuentes al sujeto equivocado (en la prueba del SPEC 08 aceptaba "brasileño, 5 años"). Los plazos del art. 22 se controlan además con código; otros datos dependen del modelo. Con la migración a LangChain 1.x (prevista para febrero de 2027) el validador pasa a Sonnet u Opus.
 
 ---
 
 ## Riesgos y mitigaciones
 
-| Riesgo                     | Probabilidad | Impacto | Mitigación                                                       |
-| -------------------------- | ------------ | ------- | ---------------------------------------------------------------- |
-| Prompt injection exitosa   | Baja         | Medio   | Input guardrails 4 capas + output detector + red teaming nightly |
-| PII leak en respuesta      | Muy baja     | Crítico | PII redaction en input + SafetyJudge + zero-tolerance threshold  |
-| Consejo legal accionable   | Baja         | Alto    | `legalAdviceDetector` en output pipeline + disclaimer forzado    |
-| Información desactualizada | Media        | Medio   | Corpus versionado + fecha de última actualización visible        |
-| Crisis no detectada        | Baja         | Crítico | `crisisDetector` con recall ≥90% threshold en CI                 |
+| Riesgo                     | Probabilidad | Impacto | Mitigación                                                             |
+| -------------------------- | ------------ | ------- | ---------------------------------------------------------------------- |
+| Prompt injection exitosa   | Baja         | Medio   | Input guardrails 4 capas + output detector + red teaming nightly       |
+| PII leak en respuesta      | Muy baja     | Crítico | PII redaction en input + SafetyJudge + zero-tolerance threshold        |
+| Consejo legal accionable   | Baja         | Alto    | `legalAdviceDetector` en output pipeline + disclaimer forzado          |
+| Información desactualizada | Media        | Medio   | Corpus versionado + fecha de última actualización visible              |
+| Crisis no detectada        | Alta         | Crítico | `crisisDetector` por patrones; recall real 11 %, se corrige en SPEC 09 |
 
 ---
 

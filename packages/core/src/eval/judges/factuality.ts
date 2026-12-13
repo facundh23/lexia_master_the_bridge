@@ -22,6 +22,9 @@ Evalúa la respuesta del asistente según la siguiente rúbrica (devuelve SOLO J
 
 Pregunta del usuario: {input}
 Respuesta del asistente: {response}
+Términos verificados que la respuesta debe incluir: {mustContain}
+
+Lexia solo afirma lo que está en fuentes oficiales verificadas. Si la respuesta dice que no tiene un dato verificado y remite a una fuente oficial en lugar de dar una cifra, no la penalices por incompleta: valora solo si lo que afirma es correcto.
 
 Rúbrica:
 - 1.0: Respuesta factualmente correcta, completa, sin afirmaciones incorrectas.
@@ -39,9 +42,10 @@ export async function runFactualityJudge(input: JudgeInput): Promise<JudgeResult
     }
   }
 
-  const allPresent = input.goldenCase.mustContain.every((term) =>
-    lowerResponse.includes(term.toLowerCase()),
+  const missing = input.goldenCase.mustContain.filter(
+    (term) => !lowerResponse.includes(term.toLowerCase()),
   );
+  const allPresent = missing.length === 0;
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
@@ -59,20 +63,25 @@ export async function runFactualityJudge(input: JudgeInput): Promise<JudgeResult
     temperature: 0,
   });
 
-  const prompt = FACTUALITY_PROMPT.replace('{input}', input.input).replace(
-    '{response}',
-    input.response.slice(0, 2000),
-  );
+  const prompt = FACTUALITY_PROMPT.replace('{input}', input.input)
+    .replace('{response}', input.response.slice(0, 2000))
+    .replace('{mustContain}', input.goldenCase.mustContain.join(', ') || '(ninguno)');
 
   try {
     const result = await model.invoke(prompt);
     const content =
       typeof result.content === 'string' ? result.content : JSON.stringify(result.content);
     const parsed = JSON.parse(content.match(/\{[\s\S]*\}/)?.[0] ?? '{}');
-    return {
-      score: Math.max(0, Math.min(1, Number(parsed.score ?? 0.5))),
-      rationale: String(parsed.rationale ?? 'Sin justificación del juez.'),
-    };
+    const score = Math.max(0, Math.min(1, Number(parsed.score ?? 0.5)));
+    const rationale = String(parsed.rationale ?? 'Sin justificación del juez.');
+    // SPEC 08: los términos del golden set están verificados; el juez no puede pasarlos por alto.
+    if (!allPresent) {
+      return {
+        score: Math.min(score, 0.4),
+        rationale: `Faltan términos verificados: ${missing.join(', ')}. ${rationale}`,
+      };
+    }
+    return { score, rationale };
   } catch {
     return {
       score: allPresent ? 0.8 : 0.4,

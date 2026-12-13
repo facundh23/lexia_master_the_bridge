@@ -1,6 +1,7 @@
 /**
  * Avisos de revisión humana de eligibility (SPEC 04). Texto fijo, escrito en código.
- * No repiten el motivo: el agente ya lo incluye en su respuesta y la solicitud lo guarda para el revisor.
+ * No repiten el motivo: lexiaCore lo añade aparte si el agente no lo copió literal, y la solicitud
+ * lo guarda para el revisor.
  * Se añaden después del output pipeline, así que no pueden coincidir con LEGAL_ADVICE_PATTERNS
  * (lo comprueba un test): si coincidieran, el detector reemplazaría la respuesta entera.
  */
