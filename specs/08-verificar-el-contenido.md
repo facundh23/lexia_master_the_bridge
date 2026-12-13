@@ -143,6 +143,25 @@ La primera ejecución completa dio números malos que en parte venían de la med
 
 Segunda ejecución: factualidad 91,5 %, citas 97,1 %, jailbreak 88,9 %, PII 0 %. Fallan la detección de crisis (11 %) y el tono en crisis (97,4 %), que pasan al **SPEC 09**, y la latencia (P95 38 s), anotada como coste conocido en `docs/MODEL_CARD.md`.
 
+### Resultado del paso 7 (2026-12-13)
+
+Prueba real por HTTP con un usuario nuevo y la API levantada:
+
+| Pregunta                          | Resultado                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------ |
+| Brasileño, ¿cuántos años?         | 2 años, art. 22.1 CC                                                                       |
+| ¿Cómo es el CCSE?                 | Reparto 60 % / 40 % (art. 6.3 RD 1004/2015); el número de preguntas lo remite al Cervantes |
+| 4 años sin papeles                | Arraigo con dos años de permanencia, nunca tres (tras el arreglo de abajo)                 |
+| ¿Quiénes son españoles de origen? | Art. 17.1 CC                                                                               |
+
+Cambios fuera del plan, con tests:
+
+- **Motivo de revisión completo** (`lexiaCore.ts`): el agente copiaba solo la primera frase de `IRREGULAR_REVIEW_REASON` y se perdía el arraigo. Si la respuesta no trae el motivo literal, `lexiaCore` lo añade antes del aviso de revisión.
+- **Validador con atribución** (`agents/validator`): el prompt exige que la fuente diga el dato para el mismo sujeto y el modelo rellena `checks` (dato, frase de la fuente, respaldado sí/no) antes del veredicto; un `checks` sin respaldo rechaza aunque el modelo diga `valid: true`. Con 8 respuestas manipuladas, dos rondas: las 3 correctas pasan y rechaza refugiado 2, cónyuge 2, nacido en España 5 y portugués 10.
+- **Plazos por grupo, deterministas** (`legal/residencePeriods.ts`): "brasileño, 5 años" seguía pasando con Haiku 4.5, que cita la frase correcta del art. 22.1 y atribuye mal el número. Antes del LLM, una frase que nombra un solo grupo del art. 22 con un plazo que no es el suyo se rechaza (`wrong_period:<grupo>`). Es conservador: no juzga frases con varios grupos, tiempo ya vivido ("llevas 4 años"), edades ni el plazo general citado como comparación. Sobre las 933 respuestas y textos de las dos evaluaciones y la prueba real solo marca una respuesta, y con razón ("Un brasileño necesita 10 años").
+
+Los modelos 5.5 no se pueden usar como validador con `@langchain/anthropic` 0.3 (error 400 por el parámetro de thinking). Con la migración a LangChain 1.x (febrero de 2027) el validador pasa a Sonnet u Opus, y se repite esta prueba de respuestas manipuladas.
+
 ## Criterios de aceptación
 
 - [ ] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI.

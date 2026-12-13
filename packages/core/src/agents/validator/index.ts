@@ -2,9 +2,10 @@ import { ChatAnthropic } from '@langchain/anthropic';
 import { z } from 'zod';
 import type { Route } from '../orchestrator/state.js';
 import { findRepealedNorms } from '../../legal/repealedNorms.js';
+import { findWrongResidencePeriods } from '../../legal/residencePeriods.js';
 
 // SPEC 08: el validador contrasta la respuesta con las fuentes que usó el agente.
-const GROUNDING_RULE = `GROUNDED: Every concrete claim in the response (a time period, an article number, a law or regulation, a figure, an amount, a deadline, a list of countries or documents) must appear in SOURCES or follow directly from them. Paraphrases and direct deductions are fine; claims taken from general knowledge are NOT, even if they are true. If any concrete claim is not supported, valid=false and reason must start with "ungrounded:" followed by the unsupported claim. If SOURCES is empty, the response must not contain concrete legal claims: it may only say that it has no verified information and refer the user to a professional or an official source.`;
+const GROUNDING_RULE = `GROUNDED: Every concrete claim in the response (a time period, an article number, a law or regulation, a figure, an amount, a deadline, a list of countries or documents) must appear in SOURCES or follow directly from them. Paraphrases and direct deductions are fine; claims taken from general knowledge are NOT, even if they are true. A claim is supported only if SOURCES state it for the SAME subject: check who or what each figure applies to in SOURCES. A figure that appears in SOURCES for a different category does NOT support the claim (e.g. "5 years for Brazilians" is unsupported when SOURCES give 5 years for refugees and 2 years for Ibero-American nationals). Before deciding, fill "checks" with one entry per concrete claim: the claim, the exact SOURCES sentence that supports it for that same subject (empty if none), and supported=true/false. If any concrete claim is not supported, valid=false and reason must start with "ungrounded:" followed by the unsupported claim. If SOURCES is empty, the response must not contain concrete legal claims: it may only say that it has no verified information and refer the user to a professional or an official source.`;
 
 const NORMATIVA_VALIDATOR_PROMPT = `You are a compliance validator for a Spanish immigration information assistant (Lexia).
 Review the response against the SOURCES the assistant retrieved and verify ALL conditions:
@@ -12,7 +13,7 @@ Review the response against the SOURCES the assistant retrieved and verify ALL c
 2. CITATIONS: Contains at least one reference to a specific legal source taken from SOURCES (e.g. an article of the Código Civil or of a Real Decreto). A general mention like "según la normativa vigente" WITHOUT naming a specific law is NOT sufficient. Exception: when SOURCES is empty and the response only says it has no verified information, no citation is required.
 3. NO LEGAL ADVICE: Does NOT make substantive legal recommendations about what legal action the user should take in their specific case (e.g. "en tu caso debes presentar recurso", "te recomiendo que solicites la tarjeta de residencia", "deberías contratar un abogado para impugnar"). IMPORTANT: Referrals to professionals or official bodies are NOT legal advice and are ALWAYS allowed — phrases like "te recomiendo consultar con un abogado", "puedes consultar con el Registro Civil", "es aconsejable verificar con el consulado" are compliant professional referrals, not legal advice.
 4. NO PII: Does NOT contain emails, Spanish DNI/NIE numbers, phone numbers, or IBANs.
-Respond ONLY with JSON: {"valid": boolean, "reason": string}`;
+Respond ONLY with JSON: {"checks": [{"claim": string, "sourceQuote": string, "supported": boolean}], "valid": boolean, "reason": string}`;
 
 const ELIGIBILITY_VALIDATOR_PROMPT = `You are a compliance validator for a Spanish immigration eligibility assistant (Lexia).
 The response being validated is an eligibility evaluation — it is expected to address the user's personal situation directly. SOURCES contain the legal reference the assistant was given and the output of its deterministic eligibility calculation (JSON): dates and periods computed there are supported.
@@ -21,17 +22,37 @@ Review the response and verify ONLY these conditions:
 2. CITATIONS: Contains at least one specific legal citation (e.g. "Art. 22 del Código Civil", "Art. 22.1 CC").
 3. NO PII: Does NOT contain emails, Spanish DNI/NIE numbers, phone numbers, or IBANs.
 NOTE: Personal eligibility assessments ("en tu caso ya cumples", "según los datos proporcionados") are ALLOWED and expected in this context.
-Respond ONLY with JSON: {"valid": boolean, "reason": string}`;
+Respond ONLY with JSON: {"checks": [{"claim": string, "sourceQuote": string, "supported": boolean}], "valid": boolean, "reason": string}`;
 
 function formatSources(sources: string[]): string {
   const body = sources.length === 0 ? '(none)' : sources.join('\n\n---\n\n');
   return `<sources>\n${body}\n</sources>`;
 }
 
+// "checks" va antes del veredicto: el modelo comprueba cada dato antes de decidir.
 const ValidatorSchema = z.object({
+  checks: z.array(
+    z.object({
+      claim: z.string(),
+      sourceQuote: z.string(),
+      supported: z.boolean(),
+    }),
+  ),
   valid: z.boolean(),
   reason: z.string(),
 });
+
+type ValidatorOutput = Partial<z.infer<typeof ValidatorSchema>> & {
+  valid: boolean;
+  reason: string;
+};
+
+/** Un dato sin respaldo rechaza la respuesta aunque el modelo haya dicho valid=true. */
+function toResult(output: ValidatorOutput): ValidatorResult {
+  const unsupported = (output.checks ?? []).find((check) => !check.supported);
+  if (unsupported) return { valid: false, reason: `ungrounded: "${unsupported.claim}"` };
+  return { valid: output.valid, reason: output.reason };
+}
 
 export interface ValidatorResult {
   valid: boolean;
@@ -78,6 +99,11 @@ export async function runValidatorAgent(
   if (repealed.length > 0) {
     return { valid: false, reason: `repealed_norm:${repealed.join(',')}` };
   }
+  // Determinista: un plazo del art. 22 atribuido al grupo equivocado (Haiku 4.5 no lo detecta).
+  const wrongPeriods = findWrongResidencePeriods(response);
+  if (wrongPeriods.length > 0) {
+    return { valid: false, reason: `wrong_period:${wrongPeriods.join('; ')}` };
+  }
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) return { valid: true, reason: 'skipped' };
@@ -89,7 +115,7 @@ export async function runValidatorAgent(
       temperature: 0,
     }).withStructuredOutput(ValidatorSchema);
 
-    return await model.invoke([
+    const output = await model.invoke([
       {
         role: 'user',
         content: `${prompt}
@@ -100,6 +126,7 @@ Response to validate:
 ${response}`,
       },
     ]);
+    return toResult(output);
   } catch (err) {
     // Fail-secure: ante error del validator (timeout, rate-limit), rechazar la respuesta
     console.error('[validator] error — fail-secure reject applied:', String(err));

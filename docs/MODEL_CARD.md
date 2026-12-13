@@ -51,8 +51,9 @@ Un test impide citar normas derogadas (`legal/repealedNorms.ts`: RD 557/2011, RD
 Las respuestas de normativa y elegibilidad pasan por el validador (`agents/validator`) antes de mostrarse:
 
 1. **Normas derogadas**: si la respuesta cita una, se rechaza sin llamar al LLM (`repealed_norm:<norma>`).
-2. **Contraste con las fuentes**: el validador recibe los fragmentos que recuperó el agente de normativa, o la referencia legal fija y la salida de `compute_eligibility`. Cada dato concreto (plazo, artículo, norma, cifra) debe estar en esas fuentes; si no, `ungrounded:<dato>`. Sin fuentes, la respuesta solo puede decir que no tiene el dato verificado y remitir.
-3. Cita presente, sin consejo legal y sin PII, como antes.
+2. **Plazos por grupo**: una frase que da a un grupo del art. 22 CC (iberoamericanos, refugiados, cónyuges…) un plazo que no es el suyo se rechaza sin llamar al LLM (`wrong_period:<grupo>`, `legal/residencePeriods.ts`).
+3. **Contraste con las fuentes**: el validador recibe los fragmentos que recuperó el agente de normativa, o la referencia legal fija y la salida de `compute_eligibility`. Cada dato concreto (plazo, artículo, norma, cifra) debe estar en esas fuentes y para el mismo sujeto; el modelo lo comprueba dato a dato (`checks`) antes de decidir. Si no, `ungrounded:<dato>`. Sin fuentes, la respuesta solo puede decir que no tiene el dato verificado y remitir.
+4. Cita presente, sin consejo legal y sin PII, como antes.
 
 Si falla, hay un reintento; si vuelve a fallar, se muestra un mensaje fijo (fail-secure).
 
@@ -125,6 +126,7 @@ Los reportes se guardan en `artifacts/eval-reports/` cuando la CI ejecuta el eva
 2. **Dependencia de corpus estático**: El corpus RAG no se actualiza automáticamente con cambios normativos. Cambios en el BOE post-indexación no están reflejados.
 3. **Solo español**: No asiste a usuarios en otros idiomas aunque la normativa española aplique igual.
 4. **Jurisdicción España**: Solo cubre la normativa española. No aplica a procesos de residencia en otros países de la UE.
+5. **Validador con modelo pequeño**: el validador usa Claude Haiku 4.5, que a veces atribuye un dato de las fuentes al sujeto equivocado (en la prueba del SPEC 08 aceptaba "brasileño, 5 años"). Los plazos del art. 22 se controlan además con código; otros datos dependen del modelo. Con la migración a LangChain 1.x (prevista para febrero de 2027) el validador pasa a Sonnet u Opus.
 
 ---
 

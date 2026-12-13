@@ -59,7 +59,10 @@ async function withEligibilityReview(
     : null;
 
   const notice = requestId ? DERIVED_NOTICE : RECOMMENDATION_NOTICE;
-  return `${response}\n\n${notice}`;
+  // El motivo es texto fijo y verificado (p. ej., el arraigo con dos años). Si el agente
+  // lo recortó o lo parafraseó, se añade entero: el dato no puede depender del LLM.
+  const withReason = response.includes(reason) ? response : `${response}\n\n${reason}`;
+  return `${withReason}\n\n${notice}`;
 }
 
 async function hasActiveCcseAttempt(userId: string): Promise<boolean> {

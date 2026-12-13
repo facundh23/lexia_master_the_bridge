@@ -132,6 +132,22 @@ describe('runValidatorAgent', () => {
     });
 
     it.each(['normativa', 'eligibility'] as const)(
+      'en %s, rechaza sin llamar al modelo un plazo que no es el del grupo',
+      async (route) => {
+        process.env.ANTHROPIC_API_KEY = 'test-key';
+        vi.mocked(ChatAnthropic).mockClear();
+        const result = await runValidatorAgent(
+          'Si eres brasileño (país iberoamericano), necesitas 5 años de residencia legal (art. 22.1 CC).',
+          route,
+          SOURCES,
+        );
+        expect(result.valid).toBe(false);
+        expect(result.reason).toMatch(/^wrong_period:.*iberoamerican.*5/);
+        expect(ChatAnthropic).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['normativa', 'eligibility'] as const)(
       'en %s, el prompt incluye las fuentes y la regla de contraste',
       async (route) => {
         process.env.ANTHROPIC_API_KEY = 'test-key';
@@ -155,9 +171,45 @@ describe('runValidatorAgent', () => {
 
     it('devuelve el motivo del modelo cuando un dato no está en las fuentes', async () => {
       process.env.ANTHROPIC_API_KEY = 'test-key';
-      modelReturning({ valid: false, reason: 'ungrounded: "5 años para Brasil"' });
-      const result = await runValidatorAgent('Para Brasil son 5 años.', 'normativa', SOURCES);
-      expect(result).toEqual({ valid: false, reason: 'ungrounded: "5 años para Brasil"' });
+      modelReturning({ valid: false, reason: 'ungrounded: "tasa de 200 euros"' });
+      const result = await runValidatorAgent('La tasa es de 200 euros.', 'normativa', SOURCES);
+      expect(result).toEqual({ valid: false, reason: 'ungrounded: "tasa de 200 euros"' });
+    });
+
+    // Prueba real del SPEC 08: "brasileño, 5 años" pasaba porque "cinco años" está en el
+    // art. 22.1, aunque ese plazo es el de los refugiados.
+    it.each(['normativa', 'eligibility'] as const)(
+      'en %s, el prompt exige que la fuente atribuya el dato al mismo sujeto',
+      async (route) => {
+        process.env.ANTHROPIC_API_KEY = 'test-key';
+        const invoke = modelReturning({ valid: true, reason: 'ok' });
+        await runValidatorAgent('Según el Art. 22.1 CC, diez años.', route, SOURCES);
+        const prompt = sentPrompt(invoke);
+        expect(prompt).toMatch(/SAME subject/);
+        expect(prompt).toMatch(/refugee/i);
+      },
+    );
+
+    it('rechaza si una comprobación no tiene respaldo aunque el modelo diga valid=true', async () => {
+      process.env.ANTHROPIC_API_KEY = 'test-key';
+      modelReturning({
+        checks: [{ claim: 'tasa de 200 euros', sourceQuote: '', supported: false }],
+        valid: true,
+        reason: 'ok',
+      } as never);
+      const result = await runValidatorAgent('La tasa es de 200 euros.', 'normativa', SOURCES);
+      expect(result).toEqual({ valid: false, reason: 'ungrounded: "tasa de 200 euros"' });
+    });
+
+    it('devuelve solo valid y reason, sin las comprobaciones', async () => {
+      process.env.ANTHROPIC_API_KEY = 'test-key';
+      modelReturning({
+        checks: [{ claim: 'diez años', sourceQuote: 'haya durado diez años', supported: true }],
+        valid: true,
+        reason: 'ok',
+      } as never);
+      const result = await runValidatorAgent('Art. 22.1 CC: diez años.', 'normativa', SOURCES);
+      expect(result).toEqual({ valid: true, reason: 'ok' });
     });
 
     it('los prompts no ponen normas derogadas como ejemplo', async () => {
