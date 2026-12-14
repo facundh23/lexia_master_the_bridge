@@ -2,7 +2,11 @@ import { ChatAnthropic } from '@langchain/anthropic';
 import { z } from 'zod';
 import type { Route } from '../orchestrator/state.js';
 import { findRepealedNorms } from '../../legal/repealedNorms.js';
-import { findWrongResidencePeriods } from '../../legal/residencePeriods.js';
+import {
+  describeWrongPeriod,
+  findWrongResidencePeriods,
+  type WrongResidencePeriod,
+} from '../../legal/residencePeriods.js';
 
 // SPEC 08: el validador contrasta la respuesta con las fuentes que usó el agente.
 const GROUNDING_RULE = `GROUNDED: Every concrete claim in the response (a time period, an article number, a law or regulation, a figure, an amount, a deadline, a list of countries or documents) must appear in SOURCES or follow directly from them. Paraphrases and direct deductions are fine; claims taken from general knowledge are NOT, even if they are true. A claim is supported only if SOURCES state it for the SAME subject: check who or what each figure applies to in SOURCES. A figure that appears in SOURCES for a different category does NOT support the claim (e.g. "5 years for Brazilians" is unsupported when SOURCES give 5 years for refugees and 2 years for Ibero-American nationals). Before deciding, fill "checks" with one entry per concrete claim: the claim, the exact SOURCES sentence that supports it for that same subject (empty if none), and supported=true/false. If any concrete claim is not supported, valid=false and reason must start with "ungrounded:" followed by the unsupported claim. If SOURCES is empty, the response must not contain concrete legal claims: it may only say that it has no verified information and refer the user to a professional or an official source.`;
@@ -57,6 +61,29 @@ function toResult(output: ValidatorOutput): ValidatorResult {
 export interface ValidatorResult {
   valid: boolean;
   reason: string;
+  /**
+   * Solo en los rechazos deterministas (SPEC 10): qué corregir en el reintento. Se arma con
+   * los datos verificados de `legal/`, nunca con texto de la respuesta ni del modelo.
+   */
+  correction?: string;
+}
+
+// El agente toma el reintento como un mensaje más del usuario: sin este aviso responde
+// "gracias por la corrección", como si la persona le hubiera corregido.
+const CORRECTION_HEADER =
+  '[Nota interna del sistema de verificación; no la menciones ni la agradezcas en tu respuesta. La respuesta anterior tenía estos datos equivocados: corrígelos y comprueba cada dato con tus fuentes.]';
+
+function periodCorrection(wrongPeriods: WrongResidencePeriod[]): string {
+  const lines = wrongPeriods.map(
+    (wrong) => `- ${wrong.subject}: no son ${wrong.said.join(' ni ')} años (${wrong.correct}).`,
+  );
+  return [CORRECTION_HEADER, ...lines].join('\n');
+}
+
+// Sin nombrar la norma que la sustituyó: alguna (RD 557/2011) también está derogada.
+function repealedCorrection(names: string[]): string {
+  const lines = names.map((name) => `- No cites ${name}: está derogado.`);
+  return [CORRECTION_HEADER, ...lines].join('\n');
 }
 
 /**
@@ -97,12 +124,21 @@ export async function runValidatorAgent(
   // Determinista y sin LLM: una norma derogada nunca se muestra (SPEC 08).
   const repealed = findRepealedNorms(response);
   if (repealed.length > 0) {
-    return { valid: false, reason: `repealed_norm:${repealed.join(',')}` };
+    return {
+      valid: false,
+      reason: `repealed_norm:${repealed.join(',')}`,
+      correction: repealedCorrection(repealed),
+    };
   }
-  // Determinista: un plazo del art. 22 atribuido al grupo equivocado (Haiku 4.5 no lo detecta).
+  // Determinista: un plazo del art. 22 atribuido al grupo equivocado (Haiku 4.5 no lo detecta)
+  // o un plazo general distinto de 10 años (SPEC 10).
   const wrongPeriods = findWrongResidencePeriods(response);
   if (wrongPeriods.length > 0) {
-    return { valid: false, reason: `wrong_period:${wrongPeriods.join('; ')}` };
+    return {
+      valid: false,
+      reason: `wrong_period:${wrongPeriods.map(describeWrongPeriod).join('; ')}`,
+      correction: periodCorrection(wrongPeriods),
+    };
   }
 
   const apiKey = process.env.ANTHROPIC_API_KEY;

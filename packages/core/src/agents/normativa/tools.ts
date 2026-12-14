@@ -13,6 +13,13 @@ export const FRAGMENT_SEPARATOR = '\n\n---\n\n';
 export const NO_VERIFIED_INFO =
   'No hay información verificada en el corpus para esta consulta. Dile a la persona que no tienes ese dato verificado y remítela a un profesional (abogado o gestor) o al Ministerio de Justicia. No des plazos, artículos, normas ni cifras de memoria.';
 
+/**
+ * Fragmentos por búsqueda: el corpus verificado entero mientras sea pequeño (SPEC 10). Con 5,
+ * el art. 22.1 quedaba fuera en 7 de 21 preguntas de plazos y el agente respondía de memoria.
+ * Un test falla si el corpus semilla supera este número.
+ */
+export const CORPUS_SEARCH_RESULTS = 15;
+
 export function createSearchCorpusTool(
   chroma: ChromaClient,
   embeddings: EmbeddingClient,
@@ -25,7 +32,7 @@ export function createSearchCorpusTool(
         const results = await retrieveWithACL(chroma, embeddings, query, {
           userId,
           vertical,
-          nResults: 5,
+          nResults: CORPUS_SEARCH_RESULTS,
         });
 
         if (results.length === 0) {

@@ -17,7 +17,8 @@ const VALIDATOR_REJECTION_RESPONSE =
   'No puedo proporcionar esa información de forma adecuada en este momento. Para consultas sobre la nacionalidad española por residencia, te recomiendo revisar el portal del Ministerio de Justicia (mjusticia.gob.es) o consultar con un abogado especializado en extranjería.\n\n---\nℹ️ *Lexia es un asistente informativo. NO sustituye el asesoramiento jurídico de un abogado o gestor habilitado.*';
 
 /**
- * Ruta normativa: agente → validator → un reintento con recordatorio de cita → rechazo fail-secure.
+ * Ruta normativa: agente → validator → un reintento con recordatorio de cita (y la corrección
+ * fija si el rechazo fue determinista, SPEC 10) → rechazo fail-secure.
  * La usan el triage y la ruta fija del canal MCP, para que los dos ejecuten el mismo código.
  */
 async function runNormativaRoute(
@@ -58,6 +59,8 @@ async function runNormativaRoute(
     userId: input.userId,
     vertical: input.vertical,
     forceRetryWithCitationReminder: true,
+    // Solo los rechazos deterministas traen corrección: el motivo del modelo no entra al prompt.
+    retryCorrection: validation.correction,
   });
   onStatus?.('validating');
   const validation2 = await runValidatorAgent(retry.response, 'normativa', retry.sources);
@@ -123,6 +126,7 @@ export async function runOrchestrator(
           caseData: input.caseData,
           conversationHistory: input.conversationHistory,
           forceRetryWithCitationReminder: true,
+          retryCorrection: validation.correction,
         });
         onStatus?.('validating');
         const validation2 = await runValidatorAgent(retry.response, 'eligibility', retry.sources);

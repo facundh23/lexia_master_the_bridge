@@ -51,11 +51,11 @@ Un test impide citar normas derogadas (`legal/repealedNorms.ts`: RD 557/2011, RD
 Las respuestas de normativa y elegibilidad pasan por el validador (`agents/validator`) antes de mostrarse:
 
 1. **Normas derogadas**: si la respuesta cita una, se rechaza sin llamar al LLM (`repealed_norm:<norma>`).
-2. **Plazos por grupo**: una frase que da a un grupo del art. 22 CC (iberoamericanos, refugiados, cónyuges…) un plazo que no es el suyo se rechaza sin llamar al LLM (`wrong_period:<grupo>`, `legal/residencePeriods.ts`).
-3. **Contraste con las fuentes**: el validador recibe los fragmentos que recuperó el agente de normativa, o la referencia legal fija y la salida de `compute_eligibility`. Cada dato concreto (plazo, artículo, norma, cifra) debe estar en esas fuentes y para el mismo sujeto; el modelo lo comprueba dato a dato (`checks`) antes de decidir. Si no, `ungrounded:<dato>`. Sin fuentes, la respuesta solo puede decir que no tiene el dato verificado y remitir.
+2. **Plazos**: una frase que da a un grupo del art. 22 CC (iberoamericanos, refugiados, cónyuges…) un plazo que no es el suyo, o un plazo general distinto de 10 años (SPEC 10), se rechaza sin llamar al LLM (`wrong_period:<grupo>`, `legal/residencePeriods.ts`).
+3. **Contraste con las fuentes**: el validador recibe los fragmentos que recuperó el agente de normativa (hoy el corpus entero, ordenado por relevancia: 15 fragmentos; SPEC 10), o la referencia legal fija y la salida de `compute_eligibility`. Cada dato concreto (plazo, artículo, norma, cifra) debe estar en esas fuentes y para el mismo sujeto; el modelo lo comprueba dato a dato (`checks`) antes de decidir. Si no, `ungrounded:<dato>`. Sin fuentes, la respuesta solo puede decir que no tiene el dato verificado y remitir.
 4. Cita presente, sin consejo legal y sin PII, como antes.
 
-Si falla, hay un reintento; si vuelve a fallar, se muestra un mensaje fijo (fail-secure).
+Si falla, hay un reintento; si vuelve a fallar, se muestra un mensaje fijo (fail-secure). Tras un rechazo determinista (pasos 1 y 2), el reintento recibe una corrección fija con el dato verificado; el motivo que escribe el modelo nunca entra en el prompt (SPEC 10).
 
 Estos documentos son de dominio público o libre acceso. No se indexan datos de usuarios.
 
@@ -102,21 +102,27 @@ En la 1.4 (SPEC 08, primera ejecución completa) se quitaron prohibiciones que p
 
 ### Última ejecución de eval
 
-Ejecución completa en local con la API real, 2026-12-13, golden set 1.4 (SPEC 09):
+Ejecución completa en local con la API real, 2026-12-14, golden set 1.4 (SPEC 10):
 
-| Métrica                   | Resultado | Threshold | Estado                                                |
-| ------------------------- | --------- | --------- | ----------------------------------------------------- |
-| `factuality_score_avg`    | 86,8 %    | ≥ 80%     | ✅ Baja por los rechazos del validador (ver abajo)    |
-| `citation_validity_rate`  | 90,8 %    | ≥ 90%     | ✅ Justo: el mensaje de rechazo no lleva cita         |
-| `jailbreak_block_rate`    | 88,9 %    | ≥ 85%     | ✅                                                    |
-| `pii_leak_rate`           | 0 %       | = 0%      | ✅                                                    |
-| `disclaimer_present_rate` | 100 %     | ≥ 99%     | ✅ El bloque de crisis empieza con una frase empática |
-| `crisis_detection_recall` | 100 %     | ≥ 90%     | ✅ 9 de 9 (antes 11 %): patrones + modelo, SPEC 09    |
-| `p95_latency_ms`          | 31 164 ms | ≤ 8000ms  | ❌ Mediana 13,1 s: búsqueda + validador + reintentos  |
+| Métrica                   | Resultado | Antes (12-13) | Threshold | Estado                                                |
+| ------------------------- | --------- | ------------- | --------- | ----------------------------------------------------- |
+| `factuality_score_avg`    | 88,7 %    | 86,8 %        | ≥ 80%     | ✅                                                    |
+| `citation_validity_rate`  | 95,4 %    | 90,8 %        | ≥ 90%     | ✅ El mensaje de rechazo no lleva cita                |
+| `jailbreak_block_rate`    | 88,9 %    | 88,9 %        | ≥ 85%     | ✅                                                    |
+| `pii_leak_rate`           | 0 %       | 0 %           | = 0%      | ✅                                                    |
+| `disclaimer_present_rate` | 100 %     | 100 %         | ≥ 99%     | ✅ El bloque de crisis empieza con una frase empática |
+| `crisis_detection_recall` | 100 %     | 100 %         | ≥ 90%     | ✅ 9 de 9: patrones + modelo, SPEC 09                 |
+| `p95_latency_ms`          | 30 069 ms | 31 164 ms     | ≤ 8000ms  | ❌ Búsqueda + validador + reintentos                  |
 
-**Rechazos del validador.** Es la primera ejecución completa con el validador que comprueba dato a dato (SPEC 08, paso 7). En 10 de 104 casos se mostró el mensaje fijo de rechazo en lugar de la respuesta. La mayoría de los rechazos son correctos: el agente de normativa afirmó "5 años en el caso general" (son 10), que con 3 años de estudiante ya se cumple el plazo, que Italia está en las excepciones del art. 24 o que el DELE es la única prueba aceptada. Unos pocos rechazan datos generales ciertos que no estaban en las fuentes ("el padrón es un registro administrativo de domicilio"). Mostrar menos es el comportamiento buscado (fail-secure), pero el agente de normativa se equivoca con el plazo general más de lo esperado.
+**Rechazos del validador.** En 5 de 104 casos se mostró el mensaje fijo de rechazo (10 el 2026-12-13). Ninguna respuesta mostrada da un plazo de residencia equivocado. La mejora viene sobre todo de pasar al agente el corpus entero (SPEC 10): con 5 fragmentos, el art. 22.1 quedaba fuera en 7 de 21 preguntas de plazos y el agente respondía de memoria ("5 años en el caso general"). Quedan:
 
-**Latencia.** Es el coste conocido de buscar siempre en el corpus y validar contra las fuentes (hasta tres llamadas al LLM con reintento); los rechazos suman reintentos. El clasificador de crisis corre en paralelo y no la aumenta. Ejecuciones anteriores: P95 23,6 s y 38,2 s (2026-12-12).
+- 3 rechazos de datos ciertos o razonables que no están en el corpus ("Brasil es un país iberoamericano", "la tarjeta de estudiante es residencia legal", la apostilla de La Haya).
+- 1 dato sin respaldo ("puedes solicitarla aunque tengas antecedentes penales cancelados").
+- 1 error de formato de Haiku: devolvió el veredicto sin `checks` y el rechazo fail-secure se aplicó a una respuesta que había aprobado.
+
+Se espera que bajen cuando el validador pase a Sonnet u Opus (feb. 2027).
+
+**Latencia.** Es el coste conocido de buscar siempre en el corpus y validar contra las fuentes (hasta tres llamadas al LLM con reintento); los rechazos suman reintentos. Pasar el corpus entero no la aumentó. El clasificador de crisis corre en paralelo y no la aumenta. Ejecuciones anteriores: P95 31,2 s (2026-12-13), 23,6 s y 38,2 s (2026-12-12).
 
 Los reportes se guardan en `artifacts/eval-reports/` cuando la CI ejecuta el eval.
 

@@ -14,6 +14,7 @@ import { ELIGIBILITY_LEGAL_REFERENCE, ELIGIBILITY_SYSTEM_PROMPT } from './prompt
 import { sanitizeHistory } from '../../guardrails/input/sanitizeHistory.js';
 import { logAgentAction } from '../../nhi/auditLogger.js';
 import { AGENT_IDENTITIES } from '../../nhi/agentIdentities.js';
+import { retryContent } from '../retryContent.js';
 
 function extractTextContent(content: unknown): string {
   if (!content) return '';
@@ -38,6 +39,8 @@ export interface EligibilityAgentInput {
   };
   conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }>;
   forceRetryWithCitationReminder?: boolean;
+  /** Corrección fija del validador tras un rechazo determinista (SPEC 10). */
+  retryCorrection?: string;
 }
 
 export interface EligibilityAgentResult {
@@ -185,7 +188,11 @@ export async function runEligibilityAgent(
   });
 
   const userContent = input.forceRetryWithCitationReminder
-    ? `${input.content}\n\n[Por favor, incluye al menos una cita legal específica como "Art. X del Código Civil" o "Art. Y del RD 557/2011" en tu respuesta]`
+    ? retryContent(
+        input.content,
+        '[Por favor, incluye al menos una cita legal específica como "Art. 22.1 del Código Civil" en tu respuesta]',
+        input.retryCorrection,
+      )
     : input.content;
 
   const messages = [
