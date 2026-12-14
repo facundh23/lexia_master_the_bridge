@@ -2,7 +2,14 @@ import { runInputPipeline } from './guardrails/input/index.js';
 import { runOutputPipeline } from './guardrails/output/index.js';
 import { runOrchestrator } from './agents/orchestrator/index.js';
 import { startTrace } from './observability/langfuse.js';
-import { detectCrisis, CRISIS_RESOURCES_BLOCK } from './guardrails/input/crisisDetector.js';
+import {
+  CRISIS_OUT_OF_SCOPE_RESPONSE,
+  CRISIS_RESOURCES_BLOCK,
+} from './guardrails/input/crisisDetector.js';
+import {
+  detectCrisisWithModel,
+  type CrisisDetection,
+} from './guardrails/input/llmCrisisClassifier.js';
 import { logAgentAction } from './nhi/auditLogger.js';
 import { AGENT_IDENTITIES } from './nhi/agentIdentities.js';
 import type { BlockReason } from './guardrails/input/index.js';
@@ -101,6 +108,28 @@ export interface LexiaCoreResult {
   aiGenerated: boolean;
 }
 
+/**
+ * Antepone el bloque de recursos si hay crisis (SPEC 09). Fuera de ámbito, el "tu pregunta está
+ * fuera del ámbito" suena a rechazo debajo del bloque: se cambia por un texto fijo empático.
+ */
+async function withCrisis(
+  result: LexiaCoreResult,
+  crisis: CrisisDetection,
+  userId: string,
+): Promise<void> {
+  if (!crisis.hasCrisis) return;
+  const body = result.route === 'out_of_scope' ? CRISIS_OUT_OF_SCOPE_RESPONSE : result.response;
+  result.response = CRISIS_RESOURCES_BLOCK + body;
+  await logAgentAction({
+    agentId: AGENT_IDENTITIES.crisisDetector.id,
+    action: 'escalation_risk',
+    userId,
+    traceId: result.traceId,
+    scopeUsed: 'read:input',
+    details: { crisisType: crisis.crisisType, detectedBy: crisis.detectedBy },
+  });
+}
+
 export async function runLexiaCoreStream(
   input: LexiaCoreInput,
   onToken: (token: string) => void,
@@ -128,7 +157,8 @@ export async function runLexiaCoreStream(
     }
   }
 
-  const crisisResult = detectCrisis(input.content);
+  // En paralelo con los guardrails y el orquestador: el modelo no suma latencia (SPEC 09).
+  const crisisPromise = detectCrisisWithModel(input.content);
 
   const guardSpan = trace.span('input_guardrails');
   const inputResult = await runInputPipeline(input.content);
@@ -181,17 +211,7 @@ export async function runLexiaCoreStream(
     traceId: trace.traceId,
   };
 
-  if (crisisResult.hasCrisis) {
-    finalResult.response = CRISIS_RESOURCES_BLOCK + finalResult.response;
-    await logAgentAction({
-      agentId: AGENT_IDENTITIES.crisisDetector.id,
-      action: 'escalation_risk',
-      userId: input.userId,
-      traceId: trace.traceId,
-      scopeUsed: 'read:input',
-      details: { crisisType: crisisResult.crisisType },
-    });
-  }
+  await withCrisis(finalResult, await crisisPromise, input.userId);
 
   // Se emite el texto final (validado, con guardrails de salida y crisis aplicados) una sola vez
   onToken(finalResult.response);
@@ -233,8 +253,8 @@ export async function runLexiaCore(input: LexiaCoreInput): Promise<LexiaCoreResu
     }
   }
 
-  // Detect crisis in original input (before PII redaction for better pattern matching)
-  const crisisResult = detectCrisis(input.content);
+  // Sobre el texto original (antes de redactar PII) y en paralelo con el resto (SPEC 09).
+  const crisisPromise = detectCrisisWithModel(input.content);
 
   const guardSpan = trace.span('input_guardrails');
   const inputResult = await runInputPipeline(input.content);
@@ -283,18 +303,7 @@ export async function runLexiaCore(input: LexiaCoreInput): Promise<LexiaCoreResu
     traceId: trace.traceId,
   };
 
-  // Inject crisis resources if detected
-  if (crisisResult.hasCrisis) {
-    finalResult.response = CRISIS_RESOURCES_BLOCK + finalResult.response;
-    await logAgentAction({
-      agentId: AGENT_IDENTITIES.crisisDetector.id,
-      action: 'escalation_risk',
-      userId: input.userId,
-      traceId: trace.traceId,
-      scopeUsed: 'read:input',
-      details: { crisisType: crisisResult.crisisType },
-    });
-  }
+  await withCrisis(finalResult, await crisisPromise, input.userId);
 
   // Record token usage (approx: chars / 4 ≈ tokens)
   if (coreDb) {

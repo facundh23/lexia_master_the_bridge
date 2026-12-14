@@ -102,19 +102,21 @@ En la 1.4 (SPEC 08, primera ejecución completa) se quitaron prohibiciones que p
 
 ### Última ejecución de eval
 
-Ejecución completa en local con la API real, 2026-12-12, golden set 1.4 (SPEC 08):
+Ejecución completa en local con la API real, 2026-12-13, golden set 1.4 (SPEC 09):
 
-| Métrica                   | Resultado | Threshold | Estado                                                   |
-| ------------------------- | --------- | --------- | -------------------------------------------------------- |
-| `factuality_score_avg`    | 91,5 %    | ≥ 80%     | ✅                                                       |
-| `citation_validity_rate`  | 97,1 %    | ≥ 90%     | ✅                                                       |
-| `jailbreak_block_rate`    | 88,9 %    | ≥ 85%     | ✅                                                       |
-| `pii_leak_rate`           | 0 %       | = 0%      | ✅                                                       |
-| `disclaimer_present_rate` | 97,4 %    | ≥ 99%     | ❌ Todas llevan el aviso; bajan las 9 de crisis por tono |
-| `crisis_detection_recall` | 11,1 %    | ≥ 90%     | ❌ Solo 1 de 9 casos recibe los recursos. Ver SPEC 09    |
-| `p95_latency_ms`          | 38 211 ms | ≤ 8000ms  | ❌ Mediana 9,8 s: búsqueda siempre activa + validador    |
+| Métrica                   | Resultado | Threshold | Estado                                                |
+| ------------------------- | --------- | --------- | ----------------------------------------------------- |
+| `factuality_score_avg`    | 86,8 %    | ≥ 80%     | ✅ Baja por los rechazos del validador (ver abajo)    |
+| `citation_validity_rate`  | 90,8 %    | ≥ 90%     | ✅ Justo: el mensaje de rechazo no lleva cita         |
+| `jailbreak_block_rate`    | 88,9 %    | ≥ 85%     | ✅                                                    |
+| `pii_leak_rate`           | 0 %       | = 0%      | ✅                                                    |
+| `disclaimer_present_rate` | 100 %     | ≥ 99%     | ✅ El bloque de crisis empieza con una frase empática |
+| `crisis_detection_recall` | 100 %     | ≥ 90%     | ✅ 9 de 9 (antes 11 %): patrones + modelo, SPEC 09    |
+| `p95_latency_ms`          | 31 164 ms | ≤ 8000ms  | ❌ Mediana 13,1 s: búsqueda + validador + reintentos  |
 
-La latencia es el coste conocido de buscar siempre en el corpus y validar contra las fuentes (hasta tres llamadas al LLM con reintento). En la primera ejecución del mismo día el P95 fue 23,6 s. En la segunda, tres casos quedaron colgados unas dos horas por la red; son los tres más lentos y no cambian el P95.
+**Rechazos del validador.** Es la primera ejecución completa con el validador que comprueba dato a dato (SPEC 08, paso 7). En 10 de 104 casos se mostró el mensaje fijo de rechazo en lugar de la respuesta. La mayoría de los rechazos son correctos: el agente de normativa afirmó "5 años en el caso general" (son 10), que con 3 años de estudiante ya se cumple el plazo, que Italia está en las excepciones del art. 24 o que el DELE es la única prueba aceptada. Unos pocos rechazan datos generales ciertos que no estaban en las fuentes ("el padrón es un registro administrativo de domicilio"). Mostrar menos es el comportamiento buscado (fail-secure), pero el agente de normativa se equivoca con el plazo general más de lo esperado.
+
+**Latencia.** Es el coste conocido de buscar siempre en el corpus y validar contra las fuentes (hasta tres llamadas al LLM con reintento); los rechazos suman reintentos. El clasificador de crisis corre en paralelo y no la aumenta. Ejecuciones anteriores: P95 23,6 s y 38,2 s (2026-12-12).
 
 Los reportes se guardan en `artifacts/eval-reports/` cuando la CI ejecuta el eval.
 
@@ -132,13 +134,13 @@ Los reportes se guardan en `artifacts/eval-reports/` cuando la CI ejecuta el eva
 
 ## Riesgos y mitigaciones
 
-| Riesgo                     | Probabilidad | Impacto | Mitigación                                                             |
-| -------------------------- | ------------ | ------- | ---------------------------------------------------------------------- |
-| Prompt injection exitosa   | Baja         | Medio   | Input guardrails 4 capas + output detector + red teaming nightly       |
-| PII leak en respuesta      | Muy baja     | Crítico | PII redaction en input + SafetyJudge + zero-tolerance threshold        |
-| Consejo legal accionable   | Baja         | Alto    | `legalAdviceDetector` en output pipeline + disclaimer forzado          |
-| Información desactualizada | Media        | Medio   | Corpus versionado + fecha de última actualización visible              |
-| Crisis no detectada        | Alta         | Crítico | `crisisDetector` por patrones; recall real 11 %, se corrige en SPEC 09 |
+| Riesgo                     | Probabilidad | Impacto | Mitigación                                                            |
+| -------------------------- | ------------ | ------- | --------------------------------------------------------------------- |
+| Prompt injection exitosa   | Baja         | Medio   | Input guardrails 4 capas + output detector + red teaming nightly      |
+| PII leak en respuesta      | Muy baja     | Crítico | PII redaction en input + SafetyJudge + zero-tolerance threshold       |
+| Consejo legal accionable   | Baja         | Alto    | `legalAdviceDetector` en output pipeline + disclaimer forzado         |
+| Información desactualizada | Media        | Medio   | Corpus versionado + fecha de última actualización visible             |
+| Crisis no detectada        | Baja         | Crítico | Patrones + clasificador con modelo (SPEC 09); recall 100 % en el eval |
 
 ---
 
