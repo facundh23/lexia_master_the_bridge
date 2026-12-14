@@ -48,9 +48,52 @@ describe('findWrongResidencePeriods', () => {
 
   it('indica el grupo, el número y el plazo verificado', () => {
     const [found] = findWrongResidencePeriods('Si eres brasileño, necesitas 5 años.');
-    expect(found).toMatch(/iberoamerican/);
-    expect(found).toMatch(/5/);
-    expect(found).toMatch(/2/);
+    expect(found!.subject).toMatch(/iberoamerican/);
+    expect(found!.said).toEqual([5]);
+    expect(found!.correct).toMatch(/2 años/);
+  });
+
+  describe('plazo general (SPEC 10)', () => {
+    it.each([
+      // Respuestas reales del eval del SPEC 09 (2026-12-13).
+      'Se requieren 5 años en el caso general.',
+      'El plazo depende de tu situación: 5 años en general, 2 años si tienes vínculos especiales, 1 año si eres cónyuge de español/a.',
+      'Si estás en pareja de hecho con un español/a debes cumplir el plazo general de 5 años de residencia.',
+      'Puedes solicitar la nacionalidad española por residencia con **un año de residencia legal** en lugar de los 5 años que se requieren en el caso general.',
+      'Si estás en pareja de hecho con un español/a: debes cumplir el plazo general de **5 años de residencia** (o 10 años si tienes antecedentes penales).',
+      'La regla general es de cinco años de residencia legal.',
+    ])('detecta un plazo general que no son 10 años: %j', (text) => {
+      const found = findWrongResidencePeriods(text);
+      expect(found).toHaveLength(1);
+      expect(found[0]!.subject).toBe('plazo general');
+      expect(found[0]!.said).toEqual([5]);
+      expect(found[0]!.correct).toMatch(/10 años/);
+    });
+
+    it.each([
+      // Comparaciones correctas (respuestas reales del eval).
+      'Como nacional de Ecuador, un país iberoamericano, el plazo de residencia legal exigido es de **2 años** (y no los 10 años de la regla general), conforme al **Art. 22.1 CC**.',
+      'Los hijos solo necesitan **1 año de residencia legal** en España (en lugar de los 10 años de la regla general) para solicitar la nacionalidad por residencia.',
+      'Esto es significativamente más corto que el plazo general de 10 años que se aplica a otros ciudadanos extranjeros.',
+      '- **Plazo general**: 10 años de residencia legal',
+      'Confirma si el tiempo con tu tarjeta de estudiante computa para los plazos de residencia (10 años en general, 5 años si eres refugiado, o 2 años si eres de un país iberoamericano).',
+      'Según el **Art. 22.1 del Código Civil**, el plazo general es de 10 años, pero se reduce a **2 años para los nacionales de origen de países iberoamericanos**.',
+      // El número es el del grupo nombrado, no el general.
+      '¡Gracias por compartir tu situación! La condición de refugiado reconocido reduce el plazo general de residencia a **5 años** (art. 22.1 CC).',
+      // Arraigo: "con carácter general" son 2 años de permanencia, no la nacionalidad.
+      'Con carácter general se exige haber permanecido de forma continuada en España durante **dos años**.',
+      // "General" sin plazo.
+      '## Regla general: renuncia a la nacionalidad anterior',
+      // La coma separa "en general" del número.
+      'En general, los iberoamericanos necesitan 2 años de residencia legal.',
+      // Tiempo ya vivido, no el plazo.
+      'Por la regla general, llevas 5 años y te faltan 5 más.',
+      // Lo que tarda la resolución o un organismo, no el plazo de residencia.
+      'Con carácter general, el plazo para resolver la solicitud es de un año.',
+      'La Dirección General de Seguridad Jurídica y Fe Pública suele tardar unos 2 años en resolver.',
+    ])('no marca comparaciones correctas ni otros usos de "general": %j', (text) => {
+      expect(findWrongResidencePeriods(text)).toEqual([]);
+    });
   });
 
   it('no marca ningún texto verificado de Lexia (corpus, referencia legal, textos fijos)', () => {

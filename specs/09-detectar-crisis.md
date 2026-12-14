@@ -84,4 +84,4 @@ El bloque no afirma que el 016 "no deja rastro": la página solo lo dice para el
 - [x] Cada teléfono o web del bloque está verificado en una fuente oficial, con la fecha.
 - [x] Si el clasificador con el modelo falla, la respuesta sale igual, con el resultado de los patrones (test).
 - [x] `crisis_detection_recall` ≥ 90 % y `disclaimer_present_rate` ≥ 99 % en el eval completo.
-- [ ] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI.
+- [x] `pnpm typecheck`, `pnpm test` y `pnpm format:check` pasan en la CI (PR #11).

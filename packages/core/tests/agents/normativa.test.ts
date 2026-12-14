@@ -188,6 +188,27 @@ describe('runNormativaAgent', () => {
     expect(findRepealedNorms(last)).toEqual([]);
   });
 
+  it('agrega la corrección del validador al reintento (SPEC 10)', async () => {
+    const { createReactAgent } = await import('@langchain/langgraph/prebuilt');
+    const mockInvoke = vi.fn().mockResolvedValue({ messages: [{ content: 'respuesta' }] });
+    vi.mocked(createReactAgent).mockReturnValueOnce({ invoke: mockInvoke } as never);
+
+    await runNormativaAgent({
+      content: '¿Cuántos años necesito?',
+      conversationHistory: [],
+      userId: 'u1',
+      vertical: 'nacionalidad_residencia',
+      forceRetryWithCitationReminder: true,
+      retryCorrection: '- plazo general: no son 5 años (art. 22.1 CC: 10 años).',
+    });
+
+    const { messages } = mockInvoke.mock.calls[0]![0] as { messages: { content: unknown }[] };
+    const last = String(messages[messages.length - 1]!.content);
+    expect(last).toContain('¿Cuántos años necesito?');
+    expect(last).toContain('no son 5 años (art. 22.1 CC: 10 años)');
+    expect(last).toMatch(/search_corpus/);
+  });
+
   it('el prompt no trae datos legales de memoria ni normas derogadas', () => {
     expect(findRepealedNorms(NORMATIVA_SYSTEM_PROMPT)).toEqual([]);
     expect(NORMATIVA_SYSTEM_PROMPT).not.toMatch(/25 preguntas|45 minutos|REFERENCIA LEGAL/);

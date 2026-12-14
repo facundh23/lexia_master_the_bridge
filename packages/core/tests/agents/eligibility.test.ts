@@ -124,6 +124,27 @@ describe('runEligibilityAgent', () => {
     expect(content).toContain('incluye al menos una cita legal específica');
   });
 
+  it('el recordatorio del reintento no sugiere normas derogadas', async () => {
+    await runEligibilityAgent({
+      content: '¿Ya puedo pedir la nacionalidad?',
+      conversationHistory: [],
+      forceRetryWithCitationReminder: true,
+    });
+    expect(findRepealedNorms(lastHumanMessageContent())).toEqual([]);
+  });
+
+  it('agrega la corrección del validador al reintento (SPEC 10)', async () => {
+    await runEligibilityAgent({
+      content: '¿Ya puedo pedir la nacionalidad?',
+      conversationHistory: [],
+      forceRetryWithCitationReminder: true,
+      retryCorrection: '- plazo general: no son 5 años (art. 22.1 CC: 10 años).',
+    });
+    const content = lastHumanMessageContent();
+    expect(content).toContain('¿Ya puedo pedir la nacionalidad?');
+    expect(content).toContain('no son 5 años (art. 22.1 CC: 10 años)');
+  });
+
   it('no agrega el recordatorio de cita sin el flag', async () => {
     await runEligibilityAgent({
       content: '¿Ya puedo pedir la nacionalidad?',

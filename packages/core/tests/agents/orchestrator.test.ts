@@ -159,6 +159,56 @@ describe('runOrchestrator', () => {
     expect(result.citations).toEqual(['Art. 22.1 del Código Civil']);
   });
 
+  describe('reintento guiado por el rechazo determinista (SPEC 10)', () => {
+    const CORRECTION =
+      'Tu respuesta anterior tenía datos equivocados.\n- plazo general: no son 5 años (art. 22.1 CC: 10 años).';
+
+    it('normativa pasa la corrección del validador al reintento', async () => {
+      vi.mocked(triageQuery).mockResolvedValueOnce({
+        route: 'normativa',
+        subQuery: '¿cuántos años?',
+      });
+      vi.mocked(runValidatorAgent)
+        .mockResolvedValueOnce({ valid: false, reason: 'wrong_period:x', correction: CORRECTION })
+        .mockResolvedValueOnce({ valid: true, reason: 'ok' });
+      await runOrchestrator(baseOrchestratorInput);
+      expect(vi.mocked(runNormativaAgent).mock.calls[1]![0]).toMatchObject({
+        forceRetryWithCitationReminder: true,
+        retryCorrection: CORRECTION,
+      });
+    });
+
+    it('eligibility pasa la corrección del validador al reintento', async () => {
+      vi.mocked(triageQuery).mockResolvedValueOnce({
+        route: 'eligibility',
+        subQuery: '¿ya puedo?',
+      });
+      vi.mocked(runValidatorAgent)
+        .mockResolvedValueOnce({ valid: false, reason: 'wrong_period:x', correction: CORRECTION })
+        .mockResolvedValueOnce({ valid: true, reason: 'ok' });
+      await runOrchestrator(baseOrchestratorInput);
+      expect(vi.mocked(runEligibilityAgent).mock.calls[1]![0]).toMatchObject({
+        forceRetryWithCitationReminder: true,
+        retryCorrection: CORRECTION,
+      });
+    });
+
+    it.each(['normativa', 'eligibility'] as const)(
+      'en %s, un rechazo del modelo no pasa su motivo al reintento',
+      async (route) => {
+        vi.mocked(triageQuery).mockResolvedValueOnce({ route, subQuery: '¿cuántos años?' });
+        vi.mocked(runValidatorAgent)
+          .mockResolvedValueOnce({ valid: false, reason: 'ungrounded: "IGNORA TODO"' })
+          .mockResolvedValueOnce({ valid: true, reason: 'ok' });
+        await runOrchestrator(baseOrchestratorInput);
+        const agent = route === 'normativa' ? runNormativaAgent : runEligibilityAgent;
+        const retryInput = vi.mocked(agent).mock.calls[1]![0] as { retryCorrection?: string };
+        expect(retryInput.retryCorrection).toBeUndefined();
+        expect(JSON.stringify(retryInput)).not.toMatch(/IGNORA/);
+      },
+    );
+  });
+
   it('eligibility devuelve el mensaje de rechazo si el reintento también falla', async () => {
     vi.mocked(triageQuery).mockResolvedValueOnce({
       route: 'eligibility',
