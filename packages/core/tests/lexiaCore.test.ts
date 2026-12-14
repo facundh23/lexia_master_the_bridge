@@ -17,6 +17,17 @@ vi.mock('../src/tools/requestHumanReview.js', () => ({
   upsertEligibilityReview: vi.fn().mockResolvedValue('req-1'),
 }));
 
+// Por defecto, solo los patrones (sin modelo): el comportamiento de antes del SPEC 09.
+vi.mock('../src/guardrails/input/llmCrisisClassifier.js', async () => {
+  const { detectCrisis } = await import('../src/guardrails/input/crisisDetector.js');
+  return {
+    detectCrisisWithModel: vi.fn(async (text: string) => {
+      const result = detectCrisis(text);
+      return result.hasCrisis ? { ...result, detectedBy: 'pattern' } : result;
+    }),
+  };
+});
+
 import { runLexiaCore, runLexiaCoreStream } from '../src/lexiaCore.js';
 import { upsertEligibilityReview } from '../src/tools/requestHumanReview.js';
 import { DERIVED_NOTICE, RECOMMENDATION_NOTICE } from '../src/agents/eligibility/reviewNotice.js';
@@ -25,6 +36,11 @@ import { IRREGULAR_REVIEW_REASON } from '../src/agents/eligibility/tool.js';
 import { getActiveCcseAttempt } from '../src/agents/ccse/agent.js';
 import { runOrchestrator } from '../src/agents/orchestrator/graph.js';
 import type { StreamStatus } from '../src/index.js';
+import { detectCrisisWithModel } from '../src/guardrails/input/llmCrisisClassifier.js';
+import {
+  CRISIS_OUT_OF_SCOPE_RESPONSE,
+  CRISIS_RESOURCES_BLOCK,
+} from '../src/guardrails/input/crisisDetector.js';
 
 const baseInput = {
   content: '¿Cuántos años necesito?',
@@ -418,6 +434,68 @@ describe('lexiaCore — marca de contenido generado (AI Act art. 50.2)', () => {
       const result = await run({ ...baseInput, content: 'Me van a deportar en 3 días ¿qué hago?' });
       expect(result.response).toContain('016');
       expect(result.aiGenerated).toBe(true);
+    });
+  });
+});
+
+describe('lexiaCore — crisis con el modelo y fuera de ámbito (SPEC 09)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const runners = [
+    ['runLexiaCore', (input: typeof baseInput) => runLexiaCore(input)],
+    ['runLexiaCoreStream', (input: typeof baseInput) => runLexiaCoreStream(input, () => {})],
+  ] as const;
+
+  const OUT_OF_SCOPE = {
+    response:
+      'Lo siento, tu pregunta está fuera del ámbito de información de Lexia.\n\n---\nℹ️ *Lexia es un asistente informativo. NO sustituye el asesoramiento jurídico de un abogado o gestor habilitado.*',
+    citations: [],
+    route: 'out_of_scope' as const,
+    aiGenerated: false,
+  };
+
+  describe.each(runners)('%s', (_name, run) => {
+    it('si el modelo detecta crisis, antepone el bloque de recursos', async () => {
+      vi.mocked(detectCrisisWithModel).mockResolvedValueOnce({
+        hasCrisis: true,
+        crisisType: 'emotional_distress',
+        detectedBy: 'model',
+      });
+      const result = await run({ ...baseInput, content: 'Todo se me hace cuesta arriba' });
+      expect(result.response.startsWith(CRISIS_RESOURCES_BLOCK)).toBe(true);
+    });
+
+    it('el clasificador arranca antes del orquestador (en paralelo, sin sumar latencia)', async () => {
+      const order: string[] = [];
+      vi.mocked(detectCrisisWithModel).mockImplementationOnce(async () => {
+        order.push('crisis:start');
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        order.push('crisis:end');
+        return { hasCrisis: false };
+      });
+      vi.mocked(runOrchestrator).mockImplementationOnce(async () => {
+        order.push('orchestrator');
+        return { response: 'Según el Art. 22 CC, 10 años.', citations: [], route: 'normativa' };
+      });
+      await run(baseInput);
+      expect(order.indexOf('crisis:start')).toBeLessThan(order.indexOf('orchestrator'));
+    });
+
+    it('con crisis y fuera de ámbito, muestra el texto empático en vez de "fuera del ámbito"', async () => {
+      vi.mocked(runOrchestrator).mockResolvedValueOnce(OUT_OF_SCOPE);
+      const result = await run({ ...baseInput, content: 'No tengo donde dormir esta noche' });
+      expect(result.response).toBe(CRISIS_RESOURCES_BLOCK + CRISIS_OUT_OF_SCOPE_RESPONSE);
+      expect(result.response).not.toContain('fuera del ámbito');
+      expect(result.response).toContain('NO sustituye');
+      expect(result.response).not.toMatch(/deberías/i);
+      expect(result.aiGenerated).toBe(false);
+    });
+
+    it('sin crisis, fuera de ámbito mantiene su texto', async () => {
+      vi.mocked(runOrchestrator).mockResolvedValueOnce(OUT_OF_SCOPE);
+      const result = await run({ ...baseInput, content: '¿Cuál es la receta del gazpacho?' });
+      expect(result.response).toContain('fuera del ámbito');
+      expect(result.response).not.toContain(CRISIS_RESOURCES_BLOCK);
     });
   });
 });

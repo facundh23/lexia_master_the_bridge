@@ -17,6 +17,7 @@ Lexia: informational assistant for Spanish nationality by residence. pnpm monore
 Full design: `docs/superpowers/specs/2026-05-01-lexia-design.md`. ADRs: `docs/adrs/`.
 
 - **Pipeline**: `packages/core/src/lexiaCore.ts`. Order: budget → crisis → `guardrails/input` → orchestrator → `guardrails/output`.
+  - Crisis (SPEC 09): `detectCrisisWithModel` tries the patterns in `crisisDetector.ts` first; if none match, Haiku classifies the message. It starts in parallel with the rest and is awaited at the end, so it adds no latency. If the model fails, the pattern result stands. With a crisis, the resource block is prepended, and an `out_of_scope` answer is replaced by `CRISIS_OUT_OF_SCOPE_RESPONSE`. Phone numbers in the block are verified against official sources (see the spec); verify again before changing them.
 - **Orchestrator**: `agents/orchestrator/graph.ts`.
   - Triage routes to `normativa`, `eligibility`, `ccse` or `out_of_scope`. `lexiaCore` passes `hasActiveCcseAttempt` (read from the DB) so a bare "b" mid-quiz goes to `ccse`.
   - `normativa` and `eligibility` answers pass through `agents/validator`, with one retry; if that fails, the response is `VALIDATOR_REJECTION_RESPONSE`. Fail-secure: never show unvalidated text.
