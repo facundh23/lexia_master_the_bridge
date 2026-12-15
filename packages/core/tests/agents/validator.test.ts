@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('@langchain/anthropic', () => ({
   ChatAnthropic: vi.fn().mockImplementation(() => ({
     withStructuredOutput: vi.fn().mockReturnValue({
-      invoke: vi.fn().mockResolvedValue({ valid: true, reason: 'all_checks_passed' }),
+      invoke: vi.fn().mockResolvedValue({ checks: [], valid: true, reason: 'all_checks_passed' }),
     }),
   })),
 }));
@@ -16,8 +16,12 @@ const SOURCES = [
   '[Fragmento 1 — codigo_civil]\nArtículo 22.1 del Código Civil. Para la concesión de la nacionalidad por residencia se requiere que ésta haya durado diez años.',
 ];
 
-function modelReturning(result: { valid: boolean; reason: string }) {
-  const invoke = vi.fn().mockResolvedValue(result);
+function modelReturning(result: {
+  valid: boolean;
+  reason: string;
+  checks?: { claim: string; sourceQuote: string; supported: boolean }[];
+}) {
+  const invoke = vi.fn().mockResolvedValue({ checks: [], ...result });
   vi.mocked(ChatAnthropic).mockImplementationOnce(
     () => ({ withStructuredOutput: vi.fn().mockReturnValue({ invoke }) }) as never,
   );
@@ -42,7 +46,9 @@ describe('runValidatorAgent', () => {
       () =>
         ({
           withStructuredOutput: vi.fn().mockReturnValue({
-            invoke: vi.fn().mockResolvedValue({ valid: false, reason: 'no_citations_found' }),
+            invoke: vi
+              .fn()
+              .mockResolvedValue({ checks: [], valid: false, reason: 'no_citations_found' }),
           }),
         }) as never,
     );
@@ -76,7 +82,7 @@ describe('runValidatorAgent', () => {
 
   it('uses the eligibility prompt for the eligibility route', async () => {
     process.env.ANTHROPIC_API_KEY = 'test-key';
-    const invoke = vi.fn().mockResolvedValue({ valid: true, reason: 'ok' });
+    const invoke = vi.fn().mockResolvedValue({ checks: [], valid: true, reason: 'ok' });
     vi.mocked(ChatAnthropic).mockImplementationOnce(
       () => ({ withStructuredOutput: vi.fn().mockReturnValue({ invoke }) }) as never,
     );
@@ -101,6 +107,38 @@ describe('runValidatorAgent', () => {
     delete process.env.ANTHROPIC_API_KEY;
     await expect(runValidatorAgent('texto', 'asilo' as never, [])).rejects.toThrow(/asilo/);
     process.env.ANTHROPIC_API_KEY = original;
+  });
+
+  describe('salida estricta (SPEC 11)', () => {
+    it('pide el veredicto con una herramienta strict', async () => {
+      process.env.ANTHROPIC_API_KEY = 'test-key';
+      const withStructuredOutput = vi.fn().mockReturnValue({
+        invoke: vi.fn().mockResolvedValue({ checks: [], valid: true, reason: 'ok' }),
+      });
+      vi.mocked(ChatAnthropic).mockImplementationOnce(() => ({ withStructuredOutput }) as never);
+      await runValidatorAgent('Según el Art. 22.1 CC, diez años.', 'normativa', SOURCES);
+      const [tool] = withStructuredOutput.mock.calls[0]!;
+      expect(tool).toMatchObject({ strict: true });
+      expect(tool.input_schema.required).toEqual(['checks', 'valid', 'reason']);
+    });
+
+    it('un veredicto sin checks (el fallo del eval del SPEC 10) sigue siendo fail-secure', async () => {
+      process.env.ANTHROPIC_API_KEY = 'test-key';
+      vi.mocked(ChatAnthropic).mockImplementationOnce(
+        () =>
+          ({
+            withStructuredOutput: vi.fn().mockReturnValue({
+              invoke: vi.fn().mockResolvedValue({ valid: true, reason: 'ok' }),
+            }),
+          }) as never,
+      );
+      const result = await runValidatorAgent(
+        'Según el Art. 22.1 CC, diez años.',
+        'normativa',
+        SOURCES,
+      );
+      expect(result).toEqual({ valid: false, reason: 'validator_error_fail_secure' });
+    });
   });
 
   describe('SPEC 08 — contraste con las fuentes', () => {

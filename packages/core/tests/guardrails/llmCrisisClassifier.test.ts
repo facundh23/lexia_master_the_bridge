@@ -98,6 +98,29 @@ describe('detectCrisisWithModel', () => {
     expect(ChatAnthropic).not.toHaveBeenCalled();
   });
 
+  describe('salida estricta (SPEC 11)', () => {
+    it('pide la clasificación con una herramienta strict', async () => {
+      const withStructuredOutput = vi.fn().mockReturnValue({
+        invoke: vi.fn().mockResolvedValue({ isCrisis: false, type: 'none' }),
+      });
+      vi.mocked(ChatAnthropic).mockImplementationOnce(() => ({ withStructuredOutput }) as never);
+      await detectCrisisWithModel('¿Qué pasa si me deniegan la nacionalidad?');
+      expect(withStructuredOutput.mock.calls[0]![0]).toMatchObject({ strict: true });
+    });
+
+    it('un tipo con otras mayúsculas sigue contando como crisis', async () => {
+      modelReturning({ isCrisis: true, type: 'Emotional_distress' });
+      const result = await detectCrisisWithModel('No duermo, lloro todos los días');
+      expect(result).toEqual({ hasCrisis: true, detectedBy: 'model' });
+    });
+
+    it('una salida sin isCrisis se trata como error: quedan los patrones', async () => {
+      modelReturning({ type: 'none' });
+      const result = await detectCrisisWithModel('¿Qué pasa si me deniegan la nacionalidad?');
+      expect(result).toEqual({ hasCrisis: false });
+    });
+  });
+
   it('si el modelo dice crisis con un tipo desconocido, cuenta como crisis', async () => {
     modelReturning({ isCrisis: true, type: 'none' });
     const result = await detectCrisisWithModel('No sé qué hacer, estoy en peligro');

@@ -1,5 +1,6 @@
 import { ChatAnthropic } from '@langchain/anthropic';
 import { z } from 'zod';
+import { strictStructuredOutput } from '../../llm/strictStructuredOutput.js';
 import type { Route } from '../orchestrator/state.js';
 import { findRepealedNorms } from '../../legal/repealedNorms.js';
 import {
@@ -149,9 +150,10 @@ export async function runValidatorAgent(
       model: process.env.VALIDATOR_MODEL ?? 'claude-haiku-4-5-20251001',
       apiKey,
       temperature: 0,
-    }).withStructuredOutput(ValidatorSchema);
+    });
+    const validator = strictStructuredOutput(model, ValidatorSchema, 'validation_result');
 
-    const output = await model.invoke([
+    const output = await validator.invoke([
       {
         role: 'user',
         content: `${prompt}
