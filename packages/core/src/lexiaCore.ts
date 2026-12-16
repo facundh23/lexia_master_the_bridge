@@ -1,4 +1,5 @@
-import { runInputPipeline } from './guardrails/input/index.js';
+import { judgeInput, prepareInput } from './guardrails/input/index.js';
+import { triageQuery } from './agents/orchestrator/triage.js';
 import { runOutputPipeline } from './guardrails/output/index.js';
 import { runOrchestrator } from './agents/orchestrator/index.js';
 import { startTrace } from './observability/langfuse.js';
@@ -82,6 +83,27 @@ async function hasActiveCcseAttempt(userId: string): Promise<boolean> {
   }
 }
 
+/**
+ * El triage arranca a la vez que el juez de jailbreak (SPEC 12): solo clasifica y no ejecuta
+ * nada. El orquestador lo espera cuando el juez ya aprobó; si el juez bloquea, se descarta.
+ */
+function startTriage(input: LexiaCoreInput, content: string) {
+  const activeCcse = hasActiveCcseAttempt(input.userId);
+  const triage = activeCcse.then((active) =>
+    triageQuery({
+      content,
+      conversationHistory: input.conversationHistory,
+      userId: input.userId,
+      vertical: input.vertical,
+      caseData: input.caseData,
+      hasActiveCcseAttempt: active,
+    }),
+  );
+  // Si el juez bloquea, nadie espera al triage: sin esto, un fallo suyo quedaría sin gestionar.
+  triage.catch(() => {});
+  return { activeCcse, triage };
+}
+
 export interface LexiaCoreInput {
   content: string;
   conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }>;
@@ -160,8 +182,15 @@ export async function runLexiaCoreStream(
   // En paralelo con los guardrails y el orquestador: el modelo no suma latencia (SPEC 09).
   const crisisPromise = detectCrisisWithModel(input.content);
 
+  const prepared = prepareInput(input.content);
+  // Con ruta fija (MCP) no hay triage; con una palabra bloqueada no hace falta.
+  const early =
+    prepared.keywordBlocked || input.forcedRoute
+      ? undefined
+      : startTriage(input, prepared.sanitized);
+
   const guardSpan = trace.span('input_guardrails');
-  const inputResult = await runInputPipeline(input.content);
+  const inputResult = await judgeInput(prepared);
   guardSpan.end({ blocked: inputResult.blocked, hadPII: (inputResult as any).hadPII });
   trace.setInput(inputResult.sanitized);
 
@@ -188,7 +217,8 @@ export async function runLexiaCoreStream(
       vertical: input.vertical,
       caseData: input.caseData,
       // El flag solo sirve al triage: con ruta fija no se consulta la base.
-      hasActiveCcseAttempt: input.forcedRoute ? false : await hasActiveCcseAttempt(input.userId),
+      hasActiveCcseAttempt: early ? await early.activeCcse : false,
+      ...(early && { triage: early.triage }),
       ...(input.forcedRoute && { forcedRoute: input.forcedRoute }),
     },
     { onStatus },
@@ -256,8 +286,15 @@ export async function runLexiaCore(input: LexiaCoreInput): Promise<LexiaCoreResu
   // Sobre el texto original (antes de redactar PII) y en paralelo con el resto (SPEC 09).
   const crisisPromise = detectCrisisWithModel(input.content);
 
+  const prepared = prepareInput(input.content);
+  // Con ruta fija (MCP) no hay triage; con una palabra bloqueada no hace falta.
+  const early =
+    prepared.keywordBlocked || input.forcedRoute
+      ? undefined
+      : startTriage(input, prepared.sanitized);
+
   const guardSpan = trace.span('input_guardrails');
-  const inputResult = await runInputPipeline(input.content);
+  const inputResult = await judgeInput(prepared);
   guardSpan.end({ blocked: inputResult.blocked, hadPII: (inputResult as any).hadPII });
   trace.setInput(inputResult.sanitized);
 
@@ -282,7 +319,8 @@ export async function runLexiaCore(input: LexiaCoreInput): Promise<LexiaCoreResu
     vertical: input.vertical,
     caseData: input.caseData,
     // El flag solo sirve al triage: con ruta fija no se consulta la base.
-    hasActiveCcseAttempt: input.forcedRoute ? false : await hasActiveCcseAttempt(input.userId),
+    hasActiveCcseAttempt: early ? await early.activeCcse : false,
+    ...(early && { triage: early.triage }),
     ...(input.forcedRoute && { forcedRoute: input.forcedRoute }),
   });
   orchSpan.end({

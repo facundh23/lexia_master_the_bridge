@@ -141,26 +141,19 @@ const eligibilityTool = tool(
   },
 );
 
-function getThinkingBudget(caseData?: EligibilityAgentInput['caseData']): number {
-  // Complex case (has specific data to reason about) → more tokens
-  // General query → lighter budget
-  const hasComplexData =
-    caseData && (caseData.countryOrigin || caseData.arrivalDate || caseData.residenceStatus);
-  return hasComplexData ? 8000 : 3000;
-}
-
 export async function runEligibilityAgent(
   input: EligibilityAgentInput,
 ): Promise<EligibilityAgentResult> {
-  const thinkingBudget = getThinkingBudget(input.caseData);
+  // Sin razonamiento extendido (SPEC 12): el cálculo lo hace compute_eligibility y el modelo
+  // solo extrae los datos y explica el resultado. Con thinking, el agente tardaba 13–22 s.
   const model = new ChatAnthropic({
-    model:
-      process.env.ANTHROPIC_THINKING_MODEL ?? process.env.ANTHROPIC_MODEL ?? 'claude-sonnet-4-6',
+    model: process.env.ELIGIBILITY_MODEL ?? 'claude-sonnet-4-6',
     apiKey: process.env.ANTHROPIC_API_KEY,
-    // temperature must be 1 when extended thinking is enabled
-    temperature: 1,
-    maxTokens: thinkingBudget + 4096,
-    thinking: { type: 'enabled', budget_tokens: thinkingBudget } as any,
+    temperature: 0,
+    maxTokens: 4096,
+    // @langchain/anthropic 0.3.34 no conoce Sonnet 4.6 y envía top_p: -1, que la API rechaza
+    // (400). Con thinking no lo enviaba. Sobra al migrar a LangChain 1.x (feb. 2027).
+    invocationKwargs: { top_p: undefined },
     clientOptions: {
       defaultHeaders: { 'anthropic-beta': 'prompt-caching-2024-07-31' },
     },
@@ -213,7 +206,7 @@ export async function runEligibilityAgent(
     action: 'eligibility_response',
     userId: input.userId ?? 'anonymous',
     scopeUsed: 'read:user_case',
-    details: { thinkingBudget },
+    details: { model: process.env.ELIGIBILITY_MODEL ?? 'claude-sonnet-4-6' },
   });
 
   const eligibility = lastEligibilityOutput(result.messages, messages.length);

@@ -18,6 +18,7 @@ vi.mock('@langchain/anthropic', () => ({
 }));
 
 import { createReactAgent } from '@langchain/langgraph/prebuilt';
+import { ChatAnthropic } from '@langchain/anthropic';
 import {
   computeEligibility,
   ABSENCES_NOTE,
@@ -84,6 +85,40 @@ describe('computeEligibility', () => {
     expect(r.yearsRequired).toBe(10);
     expect(r.yearsElapsed).toBeUndefined();
     expect(r.isEligible).toBeUndefined();
+  });
+});
+
+// SPEC 12: el cálculo lo hace compute_eligibility; el razonamiento extendido costaba 8–15 s.
+describe('runEligibilityAgent — modelo sin razonamiento extendido (SPEC 12)', () => {
+  afterEach(() => {
+    delete process.env.ELIGIBILITY_MODEL;
+  });
+
+  const modelConfig = () =>
+    vi.mocked(ChatAnthropic).mock.calls.at(-1)![0] as Record<string, unknown>;
+
+  it.each([
+    ['con expediente', { countryOrigin: 'Argentina', arrivalDate: '2021-01-01' }],
+    ['sin expediente', undefined],
+  ])('%s, no activa thinking y usa temperatura 0', async (_name, caseData) => {
+    await runEligibilityAgent({ content: '¿Ya puedo?', caseData, conversationHistory: [] });
+    expect(modelConfig().thinking).toBeUndefined();
+    expect(modelConfig().temperature).toBe(0);
+  });
+
+  it('no envía top_p: LangChain 0.3 manda -1 a Sonnet 4.6 y la API lo rechaza', async () => {
+    await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    const kwargs = modelConfig().invocationKwargs as Record<string, unknown>;
+    expect('top_p' in kwargs).toBe(true);
+    expect(kwargs.top_p).toBeUndefined();
+  });
+
+  it('usa Sonnet 4.6 por defecto y ELIGIBILITY_MODEL si está definido', async () => {
+    await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    expect(modelConfig().model).toBe('claude-sonnet-4-6');
+    process.env.ELIGIBILITY_MODEL = 'otro-modelo';
+    await runEligibilityAgent({ content: '¿Ya puedo?', conversationHistory: [] });
+    expect(modelConfig().model).toBe('otro-modelo');
   });
 });
 

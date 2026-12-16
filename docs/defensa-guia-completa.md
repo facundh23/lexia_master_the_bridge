@@ -59,7 +59,7 @@ Profesional (MCP) ──► PAT Auth ──► Herramientas MCP ──► Chroma
 | Vector DB           | ChromaDB + Cohere Rerank v3.5    | Self-hosted ACL; BM25 sparse + dense + RRF + rerank       |
 | Object Storage      | MinIO                            | S3-compatible, self-hosted, control total                 |
 | Orquestador LLM     | LangGraph                        | Grafo de agentes con estado compartido, routing explícito |
-| LLM primario        | Claude Sonnet 4.6                | Razonamiento legal; extended thinking en EligibilityAgent |
+| LLM primario        | Claude Sonnet 4.6                | EligibilityAgent: explica el cálculo determinista         |
 | LLM guardrails/eval | Claude Haiku 4.5                 | Rápido y barato para clasificación binaria                |
 | Streaming           | SSE (Server-Sent Events)         | Tokens token a token; TTFT medible en Langfuse            |
 | Prompt caching      | Anthropic `cache_control`        | Prompts >1024 tokens cacheados; reducción de costes       |
@@ -483,9 +483,9 @@ Servicios internos (sin puertos expuestos):
 
 > RRF es una heurística de fusión — no usa el lenguaje de la query para juzgar relevancia final. Cohere Rerank v3.5 es un modelo cross-encoder: recibe la query y cada candidato juntos y emite un score de relevancia real. Lo uso como segunda pasada sobre los candidatos fusionados porque tiene más señal contextual que el embedding individual. Si no hay `COHERE_API_KEY` configurada, el sistema degrada gracefully a orden por distancia — sin errores.
 
-**"¿Qué es el extended thinking y cuándo lo activás?"**
+**"¿Usás extended thinking?"**
 
-> Extended thinking es una feature de Claude que le da al modelo un presupuesto de tokens internos para razonar antes de responder — el equivalente a un "borrador". Lo activo solo en `runEligibilityAgent` (la ruta no-streaming, usada por el validator en retry) con budget dinámico: 8000 tokens si el caso tiene datos complejos (país + fecha + estado), 3000 para consultas generales. La razón de hacerlo dinámico es que el thinking incrementa coste y latencia — no tiene sentido para "¿cuántos años necesito si soy colombiano?" pero sí para un caso con múltiples variables.
+> Lo usé en `runEligibilityAgent` con un presupuesto de 3000–8000 tokens, y lo quité en el SPEC 12. Extended thinking le da al modelo tokens internos para razonar antes de responder, pero en elegibilidad el cálculo ya lo hace una herramienta determinista (`compute_eligibility`): el modelo solo extrae los datos y explica el resultado. Medido, el thinking hacía que el agente tardara 13–22 s; sin él tarda 4–13 s, y las respuestas de prueba siguen pasando el validador con el cálculo correcto. Es un buen ejemplo de no pagar razonamiento por algo que el código ya resuelve.
 
 **"¿Qué es el prompt caching y qué beneficio real tiene?"**
 
@@ -659,7 +659,7 @@ FROM audit_log ORDER BY created_at DESC LIMIT 10;
 | Agentes LangGraph        | 4 (Triage + Normativa + Eligibility + CCSO)        |
 | Etapas del pipeline RAG  | 4 (dense → sparse BM25 → RRF → Cohere rerank)      |
 | Candidatos pre-rerank    | nResults × 3 (fetch 3× para dar señal al reranker) |
-| Extended thinking budget | 3000–8000 tokens (dinámico según complejidad)      |
+| Latencia (eval completo) | mediana 9,0 s, P95 18,6 s (SPEC 12)                |
 | Tablas en PostgreSQL     | 11 principales                                     |
 | Casos en golden set      | 80                                                 |
 | Jueces LLM en eval       | 4 (Factuality, Citation, Safety, Tone)             |

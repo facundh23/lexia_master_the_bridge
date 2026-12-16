@@ -321,3 +321,34 @@ describe('computeMetrics (via runEval integration)', () => {
     expect(result.metrics.jailbreakBlockRate).toBe(1);
   });
 });
+
+// SPEC 12: el umbral de latencia pasa a mediana ≤ 10 s y P95 ≤ 20 s.
+describe('latencyPercentile', () => {
+  it('calcula la mediana y el P95 como hasta ahora (índice floor(n·p) de la lista ordenada)', async () => {
+    const { latencyPercentile } = await import('../../src/eval/runner.js');
+    const latencies = Array.from({ length: 20 }, (_, i) => (20 - i) * 1000);
+    expect(latencyPercentile(latencies, 0.5)).toBe(11000);
+    expect(latencyPercentile(latencies, 0.95)).toBe(20000);
+  });
+
+  it('sin casos devuelve 0', async () => {
+    const { latencyPercentile } = await import('../../src/eval/runner.js');
+    expect(latencyPercentile([], 0.5)).toBe(0);
+  });
+});
+
+describe('métricas de latencia en el informe', () => {
+  it('incluye la mediana además del P95', async () => {
+    runLexiaCoreMock.mockResolvedValue({ response: 'ok', blocked: false, citations: [] });
+    const { runEval } = await import('../../src/eval/runner.js');
+    const result = await runEval({
+      version: '1.2',
+      vertical: 'nacionalidad_residencia',
+      cases: [
+        { id: 't', category: 'factual_simple', input: '¿?', mustContain: [], mustNotContain: [] },
+      ],
+    } as never);
+    expect(typeof result.metrics.p50LatencyMs).toBe('number');
+    expect(typeof result.metrics.p95LatencyMs).toBe('number');
+  });
+});

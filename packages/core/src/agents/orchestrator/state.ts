@@ -1,3 +1,4 @@
+import type { TriageOutput } from './triage.js';
 import type { EligibilityResult } from '../eligibility/tool.js';
 
 export type Route = 'normativa' | 'eligibility' | 'ccse' | 'out_of_scope';
@@ -19,6 +20,11 @@ export interface OrchestratorInput {
   hasActiveCcseAttempt?: boolean;
   /** Salta el triage y ejecuta esta ruta. Solo lo usa el canal MCP de búsqueda (SPEC 05). */
   forcedRoute?: 'normativa';
+  /**
+   * Triage ya en marcha: lexiaCore lo arranca a la vez que el juez de jailbreak (SPEC 12) y el
+   * orquestador lo espera aquí. Sin él, el orquestador llama al triage.
+   */
+  triage?: Promise<TriageOutput>;
 }
 
 export interface OrchestratorOutput {

@@ -19,7 +19,7 @@ const SOURCES = [
 function modelReturning(result: {
   valid: boolean;
   reason: string;
-  checks?: { claim: string; sourceQuote: string; supported: boolean }[];
+  checks?: { claim: string; source: number; supported: boolean }[];
 }) {
   const invoke = vi.fn().mockResolvedValue({ checks: [], ...result });
   vi.mocked(ChatAnthropic).mockImplementationOnce(
@@ -138,6 +138,81 @@ describe('runValidatorAgent', () => {
         SOURCES,
       );
       expect(result).toEqual({ valid: false, reason: 'validator_error_fail_secure' });
+    });
+  });
+
+  describe('validador corto (SPEC 12)', () => {
+    const TWO_SOURCES = [
+      SOURCES[0]!,
+      '[Fragmento 2 — BOE]\nArtículo 11.3 del RD 1004/2015. El plazo para resolver es de un año.',
+    ];
+
+    it('cada comprobación señala el número de fuente en lugar de copiar la frase', async () => {
+      process.env.ANTHROPIC_API_KEY = 'test-key';
+      const withStructuredOutput = vi.fn().mockReturnValue({
+        invoke: vi.fn().mockResolvedValue({ checks: [], valid: true, reason: 'ok' }),
+      });
+      vi.mocked(ChatAnthropic).mockImplementationOnce(() => ({ withStructuredOutput }) as never);
+      await runValidatorAgent('Según el Art. 22.1 CC, diez años.', 'normativa', SOURCES);
+      const [tool] = withStructuredOutput.mock.calls[0]!;
+      const check = tool.input_schema.properties.checks.items;
+      expect(check.required).toEqual(['claim', 'source', 'supported']);
+      expect(check.properties.source.type).toBe('integer');
+      expect(JSON.stringify(tool)).not.toMatch(/sourceQuote/);
+    });
+
+    it.each(['normativa', 'eligibility'] as const)(
+      'en %s, el prompt numera las fuentes y pide su número',
+      async (route) => {
+        process.env.ANTHROPIC_API_KEY = 'test-key';
+        const invoke = modelReturning({ valid: true, reason: 'ok' });
+        await runValidatorAgent('Según el Art. 22.1 CC, diez años.', route, TWO_SOURCES);
+        const prompt = sentPrompt(invoke);
+        expect(prompt).toContain(`<source id="1">\n${TWO_SOURCES[0]}\n</source>`);
+        expect(prompt).toContain(`<source id="2">\n${TWO_SOURCES[1]}\n</source>`);
+        expect(prompt).not.toMatch(/sourceQuote/);
+        expect(prompt).toMatch(/set it to "ok" when the response is valid/);
+      },
+    );
+
+    it('acepta un dato respaldado por una fuente que existe', async () => {
+      process.env.ANTHROPIC_API_KEY = 'test-key';
+      modelReturning({
+        checks: [{ claim: 'resolver en un año', source: 2, supported: true }],
+        valid: true,
+        reason: 'ok',
+      });
+      const result = await runValidatorAgent('Se resuelve en un año.', 'normativa', TWO_SOURCES);
+      expect(result).toEqual({ valid: true, reason: 'ok' });
+    });
+
+    it.each([0, 3, -1])(
+      'rechaza un dato "respaldado" por la fuente %i, que no existe',
+      async (source) => {
+        process.env.ANTHROPIC_API_KEY = 'test-key';
+        modelReturning({
+          checks: [{ claim: 'tasa de 200 euros', source, supported: true }],
+          valid: true,
+          reason: 'ok',
+        });
+        const result = await runValidatorAgent(
+          'La tasa es de 200 euros.',
+          'normativa',
+          TWO_SOURCES,
+        );
+        expect(result).toEqual({ valid: false, reason: 'ungrounded: "tasa de 200 euros"' });
+      },
+    );
+
+    it('sin fuentes, cualquier dato cuenta como sin respaldo', async () => {
+      process.env.ANTHROPIC_API_KEY = 'test-key';
+      modelReturning({
+        checks: [{ claim: 'diez años', source: 1, supported: true }],
+        valid: true,
+        reason: 'ok',
+      });
+      const result = await runValidatorAgent('Son diez años.', 'normativa', []);
+      expect(result).toEqual({ valid: false, reason: 'ungrounded: "diez años"' });
     });
   });
 
@@ -301,7 +376,7 @@ describe('runValidatorAgent', () => {
     it('rechaza si una comprobación no tiene respaldo aunque el modelo diga valid=true', async () => {
       process.env.ANTHROPIC_API_KEY = 'test-key';
       modelReturning({
-        checks: [{ claim: 'tasa de 200 euros', sourceQuote: '', supported: false }],
+        checks: [{ claim: 'tasa de 200 euros', source: 0, supported: false }],
         valid: true,
         reason: 'ok',
       } as never);
@@ -312,7 +387,7 @@ describe('runValidatorAgent', () => {
     it('devuelve solo valid y reason, sin las comprobaciones', async () => {
       process.env.ANTHROPIC_API_KEY = 'test-key';
       modelReturning({
-        checks: [{ claim: 'diez años', sourceQuote: 'haya durado diez años', supported: true }],
+        checks: [{ claim: 'diez años', source: 1, supported: true }],
         valid: true,
         reason: 'ok',
       } as never);

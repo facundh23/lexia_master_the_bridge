@@ -101,7 +101,7 @@ curl -X POST http://localhost:4000/api/auth/pat \
 - **Búsqueda híbrida**: dense (Chroma embeddings) + sparse (BM25 sobre términos clave) fusionados con RRF (k=60), luego Cohere Rerank v3.5 como segunda pasada — cubre el pipeline completo del módulo 2.3
 - **Streaming SSE** (`runLexiaCoreStream`): tokens enviados a medida que se generan; TTFT medible en Langfuse
 - **Prompt caching** (`cache_control: ephemeral`): system prompts de >1024 tokens cacheados en Anthropic — reducción de costes en consultas repetidas
-- **Extended thinking**: EligibilityAgent usa Sonnet 4.6 con budget dinámico (3000–8000 tokens según complejidad del caso) — razonamiento legal paso a paso antes de responder
+- **Sin extended thinking donde no aporta**: EligibilityAgent usa Sonnet 4.6 sin razonamiento extendido desde el SPEC 12 — el cálculo lo hace `compute_eligibility` (determinista) y el agente pasó de 13–22 s a 4–13 s
 
 ---
 

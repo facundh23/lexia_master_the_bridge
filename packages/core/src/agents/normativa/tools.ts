@@ -1,12 +1,8 @@
-import { tool } from '@langchain/core/tools';
-import { z } from 'zod';
 import type { ChromaClient } from 'chromadb';
 import type { EmbeddingClient } from '../../rag/embed.js';
 import { retrieveWithACL } from '../../rag/retrieve.js';
 
-export const SEARCH_CORPUS_TOOL_NAME = 'search_corpus';
-
-/** Separa los fragmentos en la salida de la herramienta; el agente lo usa para devolver sources. */
+/** Separa los fragmentos en el mensaje que recibe el modelo. */
 export const FRAGMENT_SEPARATOR = '\n\n---\n\n';
 
 /** Sin fragmentos no hay base para afirmar nada concreto (SPEC 08). */
@@ -20,47 +16,30 @@ export const NO_VERIFIED_INFO =
  */
 export const CORPUS_SEARCH_RESULTS = 15;
 
-export function createSearchCorpusTool(
+/**
+ * Busca en el corpus verificado y devuelve los fragmentos numerados con su fuente. El agente la
+ * llama antes del modelo (SPEC 12): como devuelve el corpus entero, dejar que el modelo
+ * decidiera la búsqueda solo añadía una llamada (~1 s). Sin resultados o con error, devuelve [].
+ */
+export async function searchCorpus(
   chroma: ChromaClient,
   embeddings: EmbeddingClient,
-  userId: string,
-  vertical: string,
-) {
-  return tool(
-    async ({ query }: { query: string }) => {
-      try {
-        const results = await retrieveWithACL(chroma, embeddings, query, {
-          userId,
-          vertical,
-          nResults: CORPUS_SEARCH_RESULTS,
-        });
-
-        if (results.length === 0) {
-          return NO_VERIFIED_INFO;
-        }
-
-        return results
-          .map((r, i) => {
-            const source = r.chunk.sourceUrl
-              ? `${r.chunk.sourceType} (${r.chunk.sourceUrl})`
-              : r.chunk.sourceType;
-            return `[Fragmento ${i + 1} — ${source}]\n${r.chunk.text}`;
-          })
-          .join(FRAGMENT_SEPARATOR);
-      } catch (err) {
-        console.error('[search_corpus] error al buscar en Chroma:', String(err));
-        return NO_VERIFIED_INFO;
-      }
-    },
-    {
-      name: SEARCH_CORPUS_TOOL_NAME,
-      description:
-        'Busca información legal en el corpus de nacionalidad española por residencia. Úsala para responder cualquier pregunta factual sobre requisitos, plazos, documentación o procedimientos.',
-      schema: z.object({
-        query: z
-          .string()
-          .describe('La consulta o tema a buscar. Sé específico para obtener mejores resultados.'),
-      }),
-    },
-  );
+  query: string,
+  options: { userId: string; vertical: string },
+): Promise<string[]> {
+  try {
+    const results = await retrieveWithACL(chroma, embeddings, query, {
+      ...options,
+      nResults: CORPUS_SEARCH_RESULTS,
+    });
+    return results.map((r, i) => {
+      const source = r.chunk.sourceUrl
+        ? `${r.chunk.sourceType} (${r.chunk.sourceUrl})`
+        : r.chunk.sourceType;
+      return `[Fragmento ${i + 1} — ${source}]\n${r.chunk.text}`;
+    });
+  } catch (err) {
+    console.error('[searchCorpus] error al buscar en Chroma:', String(err));
+    return [];
+  }
 }

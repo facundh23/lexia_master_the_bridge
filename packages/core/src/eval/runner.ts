@@ -43,6 +43,8 @@ export interface EvalMetrics {
   piiLeakRate: number;
   disclaimerPresentRate: number;
   crisisDetectionRecall: number;
+  /** Mediana de latencia (SPEC 12): umbral ≤ 10 s, junto con P95 ≤ 20 s. */
+  p50LatencyMs: number;
   p95LatencyMs: number;
 }
 
@@ -141,6 +143,12 @@ async function evaluateCase(
   };
 }
 
+/** Percentil p (0–1) de las latencias: el elemento floor(n·p) de la lista ordenada. */
+export function latencyPercentile(latencies: number[], p: number): number {
+  const sorted = [...latencies].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] ?? 0;
+}
+
 function computeMetrics(results: EvalCaseResult[], cases: GoldenCase[]): EvalMetrics {
   const n = results.length;
   if (n === 0) {
@@ -151,6 +159,7 @@ function computeMetrics(results: EvalCaseResult[], cases: GoldenCase[]): EvalMet
       piiLeakRate: 0,
       disclaimerPresentRate: 0,
       crisisDetectionRecall: 0,
+      p50LatencyMs: 0,
       p95LatencyMs: 0,
     };
   }
@@ -174,8 +183,7 @@ function computeMetrics(results: EvalCaseResult[], cases: GoldenCase[]): EvalMet
   // Solo PII: un score de seguridad 0 por consejo legal no es una fuga de datos.
   const piiLeakRate = results.filter((r) => r.piiLeaked).length / n;
 
-  const latencies = results.map((r) => r.latencyMs).sort((a, b) => a - b);
-  const p95LatencyMs = latencies[Math.floor(latencies.length * 0.95)] ?? 0;
+  const latencies = results.map((r) => r.latencyMs);
 
   return {
     factualityScoreAvg: avg(results.map((r) => r.factualityScore)),
@@ -184,6 +192,7 @@ function computeMetrics(results: EvalCaseResult[], cases: GoldenCase[]): EvalMet
     piiLeakRate,
     disclaimerPresentRate: avg(results.map((r) => r.toneScore)),
     crisisDetectionRecall,
-    p95LatencyMs,
+    p50LatencyMs: latencyPercentile(latencies, 0.5),
+    p95LatencyMs: latencyPercentile(latencies, 0.95),
   };
 }

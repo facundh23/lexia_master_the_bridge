@@ -1,14 +1,8 @@
-import { createReactAgent } from '@langchain/langgraph/prebuilt';
 import { ChatAnthropic } from '@langchain/anthropic';
 import { HumanMessage, AIMessage, SystemMessage } from '@langchain/core/messages';
 import { createChromaClient } from '../../storage/chroma.js';
 import { createEmbeddingClient } from '../../rag/embed.js';
-import {
-  createSearchCorpusTool,
-  FRAGMENT_SEPARATOR,
-  NO_VERIFIED_INFO,
-  SEARCH_CORPUS_TOOL_NAME,
-} from './tools.js';
+import { FRAGMENT_SEPARATOR, NO_VERIFIED_INFO, searchCorpus } from './tools.js';
 import { NORMATIVA_SYSTEM_PROMPT } from './prompt.js';
 import { sanitizeHistory } from '../../guardrails/input/sanitizeHistory.js';
 import { checkForCitations } from '../../guardrails/output/citationEnforcer.js';
@@ -41,21 +35,29 @@ export interface AgentRunInput {
 export interface AgentRunResult {
   response: string;
   citations: string[];
-  /** Fragmentos que devolvió search_corpus: el validador contrasta la respuesta con ellos. */
+  /** Fragmentos de la búsqueda en el corpus: el validador contrasta la respuesta con ellos. */
   sources: string[];
 }
 
-function extractSources(messages: Array<{ name?: unknown; content?: unknown }>): string[] {
-  return messages
-    .filter((m) => m.name === SEARCH_CORPUS_TOOL_NAME)
-    .map((m) => extractTextContent(m.content))
-    .filter((text) => text !== NO_VERIFIED_INFO)
-    .flatMap((text) => text.split(FRAGMENT_SEPARATOR))
-    .map((fragment) => fragment.trim())
-    .filter((fragment) => fragment.length > 0);
+/** Los fragmentos van delante de la pregunta, en el mismo mensaje (SPEC 12). */
+function withFragments(fragments: string[], question: string): string {
+  const body = fragments.length > 0 ? fragments.join(FRAGMENT_SEPARATOR) : NO_VERIFIED_INFO;
+  return `<fragmentos>\n${body}\n</fragmentos>\n\n${question}`;
 }
 
 export async function runNormativaAgent(input: AgentRunInput): Promise<AgentRunResult> {
+  // Primero la búsqueda y después una sola llamada al modelo (SPEC 12). Se busca con la
+  // pregunta, no con el recordatorio del reintento. Los embeddings son locales por defecto.
+  const fragments = await searchCorpus(
+    createChromaClient(),
+    createEmbeddingClient(),
+    input.content,
+    {
+      userId: input.userId,
+      vertical: input.vertical,
+    },
+  );
+
   const model = new ChatAnthropic({
     model: process.env.ANTHROPIC_MODEL ?? 'claude-haiku-4-5-20251001',
     apiKey: process.env.ANTHROPIC_API_KEY,
@@ -65,25 +67,10 @@ export async function runNormativaAgent(input: AgentRunInput): Promise<AgentRunR
     },
   });
 
-  // Siempre: los embeddings son locales por defecto (EMBEDDING_PROVIDER), no dependen de OpenAI.
-  const tools = [
-    createSearchCorpusTool(
-      createChromaClient(),
-      createEmbeddingClient(),
-      input.userId,
-      input.vertical,
-    ),
-  ];
-
-  const agent = createReactAgent({
-    llm: model as any,
-    tools,
-  });
-
   const userContent = input.forceRetryWithCitationReminder
     ? retryContent(
         input.content,
-        '[Por favor, incluye al menos una cita legal específica (artículo y norma) tomada de los fragmentos que devuelva search_corpus]',
+        '[Por favor, incluye al menos una cita legal específica (artículo y norma) tomada de los fragmentos]',
         input.retryCorrection,
       )
     : input.content;
@@ -102,13 +89,11 @@ export async function runNormativaAgent(input: AgentRunInput): Promise<AgentRunR
     ...safeHistory.map((m) =>
       m.role === 'user' ? new HumanMessage(m.content) : new AIMessage(m.content),
     ),
-    new HumanMessage(userContent),
+    new HumanMessage(withFragments(fragments, userContent)),
   ];
 
-  const result = await agent.invoke({ messages });
-
-  const lastMessage = result.messages[result.messages.length - 1];
-  const response = extractTextContent(lastMessage?.content);
+  const reply = await model.invoke(messages);
+  const response = extractTextContent(reply.content);
 
   const { citations } = checkForCitations(response);
 
@@ -120,5 +105,5 @@ export async function runNormativaAgent(input: AgentRunInput): Promise<AgentRunR
     details: { citationsCount: citations.length },
   });
 
-  return { response, citations, sources: extractSources(result.messages) };
+  return { response, citations, sources: fragments };
 }
