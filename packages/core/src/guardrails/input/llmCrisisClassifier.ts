@@ -1,5 +1,6 @@
 import { ChatAnthropic } from '@langchain/anthropic';
 import { z } from 'zod';
+import { strictStructuredOutput } from '../../llm/strictStructuredOutput.js';
 import { CRISIS_TYPES, detectCrisis, type CrisisResult } from './crisisDetector.js';
 
 /**
@@ -23,7 +24,9 @@ Respond ONLY with JSON: {"isCrisis": boolean, "type": one of ${[...CRISIS_TYPES,
 
 const ClassifierSchema = z.object({
   isCrisis: z.boolean(),
-  type: z.enum([...CRISIS_TYPES, 'none']),
+  // Con strict, la API no garantiza las mayúsculas de un enum (SPEC 11): un tipo inesperado
+  // pasa a 'none' en vez de invalidar la respuesta, para no perder una crisis por eso.
+  type: z.enum([...CRISIS_TYPES, 'none']).catch('none'),
 });
 
 export interface CrisisDetection extends CrisisResult {
@@ -39,9 +42,10 @@ async function classifyWithModel(text: string): Promise<CrisisDetection> {
       model: process.env.GUARDRAIL_MODEL ?? 'claude-haiku-4-5-20251001',
       apiKey,
       temperature: 0,
-    }).withStructuredOutput(ClassifierSchema);
+    });
+    const classifier = strictStructuredOutput(model, ClassifierSchema, 'crisis_classification');
 
-    const result = await model.invoke([
+    const result = await classifier.invoke([
       { role: 'user', content: `${CLASSIFIER_PROMPT}\n\n<message>\n${text}\n</message>` },
     ]);
     if (!result.isCrisis) return { hasCrisis: false };

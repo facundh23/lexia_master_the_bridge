@@ -1,8 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { ZodTypeAny } from 'zod';
+
+interface StrictTool {
+  strict: boolean;
+  input_schema: { properties: { route: { enum: string[] } } };
+}
 
 const invoke = vi.fn();
-const withStructuredOutput = vi.fn((_schema: ZodTypeAny) => ({ invoke }));
+const withStructuredOutput = vi.fn((_tool: StrictTool) => ({ invoke }));
 
 vi.mock('@langchain/anthropic', () => ({
   ChatAnthropic: vi.fn().mockImplementation(() => ({ withStructuredOutput })),
@@ -25,7 +29,7 @@ function systemPrompt(): string {
   return String(messages[0].content);
 }
 
-function schema(): ZodTypeAny {
+function tool(): StrictTool {
   return withStructuredOutput.mock.calls.at(-1)![0];
 }
 
@@ -37,8 +41,18 @@ describe('triageQuery — ruta ccse', () => {
 
   it('ccse es una ruta válida del esquema', async () => {
     await triageQuery(baseInput);
-    expect(schema().safeParse({ route: 'ccse', subQuery: 'b' }).success).toBe(true);
-    expect(schema().safeParse({ route: 'tramites', subQuery: 'b' }).success).toBe(false);
+    expect(tool().input_schema.properties.route.enum).toContain('ccse');
+    expect(tool().input_schema.properties.route.enum).not.toContain('tramites');
+  });
+
+  it('usa una herramienta strict (SPEC 11)', async () => {
+    await triageQuery(baseInput);
+    expect(tool().strict).toBe(true);
+  });
+
+  it('una ruta que no está en el esquema es un error, no una ruta (SPEC 11)', async () => {
+    invoke.mockResolvedValueOnce({ route: 'tramites', subQuery: 'b' });
+    await expect(triageQuery(baseInput)).rejects.toThrow();
   });
 
   it('devuelve la ruta ccse que elige el modelo', async () => {

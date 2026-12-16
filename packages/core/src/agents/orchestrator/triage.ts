@@ -1,6 +1,7 @@
 import { ChatAnthropic } from '@langchain/anthropic';
 import { HumanMessage, SystemMessage } from '@langchain/core/messages';
 import { z } from 'zod';
+import { strictStructuredOutput } from '../../llm/strictStructuredOutput.js';
 import type { OrchestratorInput } from './state.js';
 import { logAgentAction } from '../../nhi/auditLogger.js';
 import { AGENT_IDENTITIES } from '../../nhi/agentIdentities.js';
@@ -54,7 +55,8 @@ export async function triageQuery(input: OrchestratorInput): Promise<TriageOutpu
     model: process.env.TRIAGE_MODEL ?? 'claude-haiku-4-5-20251001',
     apiKey: process.env.ANTHROPIC_API_KEY,
     temperature: 0,
-  }).withStructuredOutput(TriageSchema);
+  });
+  const router = strictStructuredOutput(model, TriageSchema, 'triage_route');
 
   const recentHistory =
     input.conversationHistory.length > 0
@@ -64,7 +66,7 @@ export async function triageQuery(input: OrchestratorInput): Promise<TriageOutpu
           .join(' | ')}`
       : '';
 
-  const triage = await model.invoke([
+  const triage = await router.invoke([
     new SystemMessage(`${TRIAGE_SYSTEM_PROMPT}\n\n${ccseState(input.hasActiveCcseAttempt)}`),
     new HumanMessage(input.content + recentHistory),
   ]);

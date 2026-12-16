@@ -166,7 +166,9 @@ describe('runValidatorAgent — fail-secure', () => {
       () =>
         ({
           withStructuredOutput: vi.fn().mockReturnValue({
-            invoke: vi.fn().mockResolvedValue({ valid: true, reason: 'all_checks_passed' }),
+            invoke: vi
+              .fn()
+              .mockResolvedValue({ checks: [], valid: true, reason: 'all_checks_passed' }),
           }),
         }) as never,
     );

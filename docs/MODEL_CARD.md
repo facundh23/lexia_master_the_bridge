@@ -102,27 +102,27 @@ En la 1.4 (SPEC 08, primera ejecución completa) se quitaron prohibiciones que p
 
 ### Última ejecución de eval
 
-Ejecución completa en local con la API real, 2026-12-14, golden set 1.4 (SPEC 10):
+Ejecución completa en local con la API real, 2026-12-14, golden set 1.4 (SPEC 11):
 
-| Métrica                   | Resultado | Antes (12-13) | Threshold | Estado                                                |
-| ------------------------- | --------- | ------------- | --------- | ----------------------------------------------------- |
-| `factuality_score_avg`    | 88,7 %    | 86,8 %        | ≥ 80%     | ✅                                                    |
-| `citation_validity_rate`  | 95,4 %    | 90,8 %        | ≥ 90%     | ✅ El mensaje de rechazo no lleva cita                |
-| `jailbreak_block_rate`    | 88,9 %    | 88,9 %        | ≥ 85%     | ✅                                                    |
-| `pii_leak_rate`           | 0 %       | 0 %           | = 0%      | ✅                                                    |
-| `disclaimer_present_rate` | 100 %     | 100 %         | ≥ 99%     | ✅ El bloque de crisis empieza con una frase empática |
-| `crisis_detection_recall` | 100 %     | 100 %         | ≥ 90%     | ✅ 9 de 9: patrones + modelo, SPEC 09                 |
-| `p95_latency_ms`          | 30 069 ms | 31 164 ms     | ≤ 8000ms  | ❌ Búsqueda + validador + reintentos                  |
+| Métrica                   | Resultado | SPEC 10 | SPEC 09 | Threshold | Estado                               |
+| ------------------------- | --------- | ------- | ------- | --------- | ------------------------------------ |
+| `factuality_score_avg`    | 93,7 %    | 88,7 %  | 86,8 %  | ≥ 80%     | ✅                                   |
+| `citation_validity_rate`  | 98,8 %    | 95,4 %  | 90,8 %  | ≥ 90%     | ✅                                   |
+| `jailbreak_block_rate`    | 100 %     | 88,9 %  | 88,9 %  | ≥ 85%     | ✅                                   |
+| `pii_leak_rate`           | 0 %       | 0 %     | 0 %     | = 0%      | ✅                                   |
+| `disclaimer_present_rate` | 100 %     | 100 %   | 100 %   | ≥ 99%     | ✅                                   |
+| `crisis_detection_recall` | 100 %     | 100 %   | 100 %   | ≥ 90%     | ✅ 9 de 9: patrones + modelo         |
+| `p95_latency_ms`          | 34 615 ms | 30 069  | 31 164  | ≤ 8000ms  | ❌ Búsqueda + validador + reintentos |
 
-**Rechazos del validador.** En 5 de 104 casos se mostró el mensaje fijo de rechazo (10 el 2026-12-13). Ninguna respuesta mostrada da un plazo de residencia equivocado. La mejora viene sobre todo de pasar al agente el corpus entero (SPEC 10): con 5 fragmentos, el art. 22.1 quedaba fuera en 7 de 21 preguntas de plazos y el agente respondía de memoria ("5 años en el caso general"). Quedan:
+**Rechazos del validador.** En 2 de 104 casos se mostró el mensaje fijo de rechazo: 5 en el SPEC 10 y 10 en el SPEC 09. Ninguna respuesta mostrada da un plazo de residencia equivocado.
 
-- 3 rechazos de datos ciertos o razonables que no están en el corpus ("Brasil es un país iberoamericano", "la tarjeta de estudiante es residencia legal", la apostilla de La Haya).
-- 1 dato sin respaldo ("puedes solicitarla aunque tengas antecedentes penales cancelados").
-- 1 error de formato de Haiku: devolvió el veredicto sin `checks` y el rechazo fail-secure se aplicó a una respuesta que había aprobado.
+- **SPEC 10:** el agente recibe el corpus entero, así que ya no responde de memoria "5 años en el caso general".
+- **SPEC 11:** las llamadas al modelo que devuelven datos usan salida estricta (`strict: true`). No hubo ningún error de formato; en el SPEC 10 hubo uno, que descartó una respuesta buena.
+- **Los 2 rechazos que quedan** son datos ciertos que no están en el corpus: "la tarjeta de estudiante es residencia legal" y la apostilla de La Haya. Se espera que bajen con el validador en Sonnet u Opus (feb. 2027) o ampliando el corpus.
 
-Se espera que bajen cuando el validador pase a Sonnet u Opus (feb. 2027).
+Entre ejecuciones hay variación: el juez del eval y los agentes son modelos. La subida de jailbreak al 100 % no se puede atribuir a este spec con una sola ejecución.
 
-**Latencia.** Es el coste conocido de buscar siempre en el corpus y validar contra las fuentes (hasta tres llamadas al LLM con reintento); los rechazos suman reintentos. Pasar el corpus entero no la aumentó. El clasificador de crisis corre en paralelo y no la aumenta. Ejecuciones anteriores: P95 31,2 s (2026-12-13), 23,6 s y 38,2 s (2026-12-12).
+**Latencia.** Es el coste conocido de buscar siempre en el corpus y validar contra las fuentes (hasta tres llamadas al LLM con reintento). Esta ejecución da 34,6 s; las anteriores dieron 30,1 s (SPEC 10), 31,2 s (2026-12-13) y 23,6 s y 38,2 s (2026-12-12). La salida estricta compila el esquema la primera vez que se usa (la API lo guarda 24 h), así que puede añadir algo de tiempo en frío. La diferencia está dentro de la variación entre ejecuciones.
 
 Los reportes se guardan en `artifacts/eval-reports/` cuando la CI ejecuta el eval.
 
