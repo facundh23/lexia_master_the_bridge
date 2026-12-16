@@ -71,6 +71,31 @@ describe('corpus semilla de nacionalidad por residencia', () => {
     expect(chunk!.text).not.toMatch(/25 preguntas|45 minutos|validez indefinida/);
     expect(chunk!.text).toMatch(/sesenta por ciento/);
   });
+
+  it('estudiar es estancia, no residencia, y el texto no afirma si cuenta para la nacionalidad', () => {
+    const chunk = chunkWith('estancia de larga duración por estudios')[0];
+    expect(chunk?.sourceUrl).toBe('https://www.boe.es/buscar/act.php?id=BOE-A-2024-24099');
+    expect(chunk!.text).toMatch(/art\. 47\.3/);
+    expect(chunk!.text).toMatch(/art\. 176/);
+    expect(chunk!.text).toMatch(/50 %/);
+    expect(chunk!.text).not.toMatch(
+      /no cuenta para la nacionalidad|sí cuenta para la nacionalidad/,
+    );
+  });
+
+  it('la residencia continuada cita el art. 22.3 CC y no inventa un límite de ausencias', () => {
+    const chunk = chunkWith('no define qué es residencia continuada')[0];
+    expect(chunk?.sourceUrl).toBe('https://www.boe.es/buscar/act.php?id=BOE-A-1889-4763');
+    expect(chunk!.text).toMatch(/legal, continuada e inmediatamente anterior/);
+    expect(chunk!.text).not.toMatch(/6 meses|seis meses|90 días|noventa días/);
+  });
+
+  it('la apostilla cita el Convenio de La Haya publicado en el BOE', () => {
+    const chunk = chunkWith('apostilla')[0];
+    expect(chunk?.sourceUrl).toBe('https://www.boe.es/buscar/doc.php?id=BOE-A-1978-24413');
+    expect(chunk!.text).toMatch(/legalizado y traducido/);
+    expect(chunk!.text).toMatch(/5 de octubre de 1961/);
+  });
 });
 
 describe('manifest del vertical (lo que ven los clientes MCP)', () => {

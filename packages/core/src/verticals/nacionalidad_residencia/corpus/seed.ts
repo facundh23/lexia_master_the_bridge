@@ -25,6 +25,13 @@ const RD_1155_2024 = {
   sourceUrl: 'https://www.boe.es/buscar/act.php?id=BOE-A-2024-24099',
   publishedDate: '2026-12-10',
 } as const;
+// Convenio de La Haya de 5 de octubre de 1961 (apostilla), publicado en el BOE el 25/09/1978
+// y sin texto consolidado: la fecha es la de la consulta (SPEC 14).
+const CONVENIO_APOSTILLA = {
+  sourceType: 'BOE',
+  sourceUrl: 'https://www.boe.es/buscar/doc.php?id=BOE-A-1978-24413',
+  publishedDate: '2026-12-16',
+} as const;
 const CCSE_CERVANTES = {
   sourceType: 'manual_ccse',
   sourceUrl: 'https://cervantes.org/es/examenes/ccse',
@@ -106,6 +113,21 @@ const rawChunks: Omit<CorpusChunk, 'id' | 'chunkHash' | 'vertical' | 'visibility
     ...RD_1155_2024,
     chunkIdx: 15,
     text: 'Arraigo y nacionalidad: residencia irregular (RD 1155/2024, Reglamento de extranjería en vigor desde el 20 de mayo de 2025). El tiempo en situación irregular no cuenta para la nacionalidad, porque la residencia ha de ser legal (art. 22.3 del Código Civil): el plazo empieza a contar desde que se tiene residencia legal. Una vía para obtener residencia legal es la autorización de residencia temporal por circunstancias excepcionales por arraigo (arts. 124 a 127 RD 1155/2024). El art. 125.1 prevé cinco tipos de arraigo: de segunda oportunidad, sociolaboral, social, socioformativo y familiar. Con carácter general se exige haber permanecido de forma continuada en España durante dos años (art. 126.b); el arraigo familiar no exige un periodo mínimo de permanencia. El RD 1155/2024 derogó el reglamento anterior. Los requisitos de cada tipo de arraigo deben consultarse con un profesional o en la Oficina de Extranjería.',
+  },
+  {
+    ...RD_1155_2024,
+    chunkIdx: 16,
+    text: 'Estudiantes y residencia legal (RD 1155/2024, Reglamento de extranjería). Quien está en España con un visado o una autorización de estancia por estudios, movilidad de alumnos, servicios de voluntariado o actividades formativas se encuentra en situación de estancia de larga duración, no de residencia (art. 47.3; el art. 47.4 regula por separado la situación de residencia). La autorización de estancia de larga duración por estudios es la que habilita a permanecer en España más de noventa días para estudiar (art. 52.1). Para la nacionalidad por residencia, el art. 22.3 del Código Civil exige que la residencia sea legal, continuada e inmediatamente anterior a la petición. El reglamento solo regula el cómputo del tiempo de estudios para la autorización de residencia de larga duración-UE: cuenta al 50 % de su duración, y solo si al pedirla la persona ya está en situación de residencia (art. 176). El reglamento no regula cómo se computa ese tiempo para la nacionalidad. Cómo afecta a un caso concreto debe consultarse con un profesional.',
+  },
+  {
+    ...CODIGO_CIVIL,
+    chunkIdx: 17,
+    text: 'Residencia continuada y ausencias de España (art. 22.3 y 22.5 del Código Civil). En todos los casos, la residencia habrá de ser legal, continuada e inmediatamente anterior a la petición (art. 22.3). El Código Civil no define qué es residencia continuada ni fija cuántas ausencias de España, ni de qué duración, la interrumpen. Lo valora la Administración en cada expediente, y la concesión o denegación deja a salvo la vía judicial contencioso-administrativa (art. 22.5). Cómo afectan unas ausencias concretas debe consultarse con un profesional.',
+  },
+  {
+    ...CONVENIO_APOSTILLA,
+    chunkIdx: 18,
+    text: 'Legalización y apostilla de documentos extranjeros (RD 1004/2015, art. 5, y Convenio de La Haya de 5 de octubre de 1961, BOE núm. 229, de 25 de septiembre de 1978). Para la nacionalidad por residencia, el art. 5 del RD 1004/2015 exige que el certificado de nacimiento y el certificado de antecedentes penales del país de origen estén cada uno debidamente legalizado y traducido, en su caso. El Convenio de La Haya se aplica a los documentos públicos autorizados en un Estado contratante que deban presentarse en otro: documentos judiciales, administrativos, notariales y certificaciones oficiales puestas sobre documentos privados; no se aplica a los expedidos por agentes diplomáticos o consulares (art. 1). Cada Estado contratante exime de legalización a esos documentos (art. 2), y la única formalidad que puede exigirse es la apostilla, expedida por la autoridad competente del Estado del que procede el documento (art. 3). Si el país de origen es parte del Convenio y qué autoridad expide allí la apostilla debe consultarse con el consulado o con un profesional.',
   },
 ];
 

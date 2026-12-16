@@ -14,7 +14,7 @@ export const NO_VERIFIED_INFO =
  * el art. 22.1 quedaba fuera en 7 de 21 preguntas de plazos y el agente respondía de memoria.
  * Un test falla si el corpus semilla supera este número.
  */
-export const CORPUS_SEARCH_RESULTS = 15;
+export const CORPUS_SEARCH_RESULTS = 20;
 
 /**
  * Busca en el corpus verificado y devuelve los fragmentos numerados con su fuente. El agente la

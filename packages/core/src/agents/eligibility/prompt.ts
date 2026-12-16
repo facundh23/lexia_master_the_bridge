@@ -39,6 +39,7 @@ Art. 22.4: "El interesado deberá justificar, en el expediente regulado por la l
 - La residencia debe ser legal, continuada e inmediatamente anterior a la solicitud (art. 22.3 CC).
 - ${ABSENCES_NOTE}
 - El período de residencia irregular (sin autorización) no cuenta para el cómputo.
+- Quien está en España con un visado o una autorización de estancia por estudios se encuentra en situación de estancia de larga duración, no de residencia (art. 47.3 RD 1155/2024). Ese reglamento solo regula el cómputo del tiempo de estudios para la residencia de larga duración-UE, al 50 % (art. 176 RD 1155/2024), y no regula cómo se computa para la nacionalidad. Cómo afecta a un caso concreto debe consultarse con un profesional.
 
 ## Requisitos adicionales (además del plazo)
 

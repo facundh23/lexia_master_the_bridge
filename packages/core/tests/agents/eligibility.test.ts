@@ -370,6 +370,12 @@ describe('SPEC 08 — referencia legal verificada y arraigo', () => {
     expect(ELIGIBILITY_LEGAL_REFERENCE).toMatch(/RD 1004\/2015/);
   });
 
+  it('la referencia dice que estudiar es estancia, no residencia, sin afirmar si cuenta (SPEC 14)', () => {
+    expect(ELIGIBILITY_LEGAL_REFERENCE).toMatch(/estancia de larga duración, no de residencia/);
+    expect(ELIGIBILITY_LEGAL_REFERENCE).toMatch(/art\. 47\.3 RD 1155\/2024/);
+    expect(ELIGIBILITY_LEGAL_REFERENCE).not.toMatch(/estudios[^\n]*(sí|no) cuenta/i);
+  });
+
   it('el prompt prohíbe dar plazos de otros trámites que no estén en la salida de la tool', () => {
     expect(ELIGIBILITY_SYSTEM_PROMPT).toMatch(/plazos de otros trámites/);
   });
