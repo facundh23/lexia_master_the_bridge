@@ -1,50 +1,16 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Mock LangGraph antes del import del módulo bajo test
-vi.mock('@langchain/langgraph/prebuilt', () => ({
-  createReactAgent: vi.fn().mockReturnValue({
-    invoke: vi.fn().mockResolvedValue({
-      messages: [
-        {
-          content:
-            'Según el Art. 22 del Código Civil, el plazo es de 10 años de residencia legal en España.',
-        },
-      ],
-    }),
-  }),
-}));
-
+const modelInvoke = vi.fn();
 vi.mock('@langchain/anthropic', () => ({
-  ChatAnthropic: vi.fn().mockImplementation(() => ({})),
+  ChatAnthropic: vi.fn().mockImplementation(() => ({ invoke: modelInvoke })),
 }));
 
-vi.mock('chromadb', () => ({
-  ChromaClient: vi.fn().mockImplementation(() => ({
-    getOrCreateCollection: vi.fn().mockResolvedValue({
-      query: vi.fn().mockResolvedValue({
-        ids: [['c1']],
-        documents: [['El Art. 22 CC establece 10 años.']],
-        distances: [[0.1]],
-        metadatas: [
-          [
-            {
-              vertical: 'nacionalidad_residencia',
-              visibility: 'public',
-              sourceType: 'codigo_civil',
-              chunkIdx: 0,
-              chunkHash: 'abc',
-            },
-          ],
-        ],
-      }),
-    }),
-  })),
-}));
+vi.mock('../../src/storage/chroma.js', () => ({ createChromaClient: vi.fn(() => ({})) }));
+vi.mock('../../src/rag/embed.js', () => ({ createEmbeddingClient: vi.fn(() => ({})) }));
 
-vi.mock('@langchain/openai', () => ({
-  OpenAIEmbeddings: vi.fn().mockImplementation(() => ({
-    embedQuery: vi.fn().mockResolvedValue(Array(1536).fill(0.1)),
-  })),
+vi.mock('../../src/agents/normativa/tools.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/agents/normativa/tools.js')>()),
+  searchCorpus: vi.fn(),
 }));
 
 vi.mock('../../src/nhi/auditLogger.js', () => ({
@@ -53,177 +19,137 @@ vi.mock('../../src/nhi/auditLogger.js', () => ({
 
 import { runNormativaAgent } from '../../src/agents/normativa/agent.js';
 import { logAgentAction } from '../../src/nhi/auditLogger.js';
-import { NO_VERIFIED_INFO } from '../../src/agents/normativa/tools.js';
+import { NO_VERIFIED_INFO, searchCorpus } from '../../src/agents/normativa/tools.js';
 import { NORMATIVA_SYSTEM_PROMPT } from '../../src/agents/normativa/prompt.js';
 import { findRepealedNorms } from '../../src/legal/repealedNorms.js';
 
+const FRAGMENTS = [
+  '[Fragmento 1 — codigo_civil (https://www.boe.es/x)]\nArtículo 22.1 del Código Civil.',
+  '[Fragmento 2 — BOE (https://www.boe.es/y)]\nRD 1004/2015, art. 11.3.',
+];
+
+const ANSWER = 'Según el Art. 22 del Código Civil, el plazo es de 10 años de residencia legal.';
+
+const baseInput = {
+  content: '¿Cuántos años de residencia necesito?',
+  conversationHistory: [] as Array<{ role: 'user' | 'assistant'; content: string }>,
+  userId: 'u1',
+  vertical: 'nacionalidad_residencia',
+};
+
+type Sent = { content: unknown }[];
+const sentMessages = (): Sent => modelInvoke.mock.calls[0]![0] as Sent;
+const lastSent = (): string => String(sentMessages().at(-1)!.content);
+
 describe('runNormativaAgent', () => {
-  it('returns a response string', async () => {
-    const result = await runNormativaAgent({
-      content: '¿Cuántos años de residencia necesito?',
-      conversationHistory: [],
-      userId: 'user-1',
-      vertical: 'nacionalidad_residencia',
-    });
-
-    expect(typeof result.response).toBe('string');
-    expect(result.response.length).toBeGreaterThan(0);
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(searchCorpus).mockResolvedValue(FRAGMENTS);
+    modelInvoke.mockResolvedValue({ content: ANSWER });
   });
 
-  it('extracts citations from response', async () => {
-    const result = await runNormativaAgent({
-      content: '¿Cuántos años?',
-      conversationHistory: [],
-      userId: 'u1',
-      vertical: 'nacionalidad_residencia',
+  describe('búsqueda antes del modelo (SPEC 12)', () => {
+    it('busca con la consulta, el usuario y la vertical', async () => {
+      await runNormativaAgent(baseInput);
+      const [, , query, options] = vi.mocked(searchCorpus).mock.calls[0]!;
+      expect(query).toBe(baseInput.content);
+      expect(options).toEqual({ userId: 'u1', vertical: 'nacionalidad_residencia' });
     });
 
-    expect(Array.isArray(result.citations)).toBe(true);
+    it('responde con una sola llamada al modelo', async () => {
+      await runNormativaAgent(baseInput);
+      expect(modelInvoke).toHaveBeenCalledTimes(1);
+    });
+
+    it('le pasa los fragmentos junto a la pregunta', async () => {
+      await runNormativaAgent(baseInput);
+      const last = lastSent();
+      expect(last).toContain(`<fragmentos>\n${FRAGMENTS[0]}`);
+      expect(last).toContain(FRAGMENTS[1]);
+      expect(last.indexOf('</fragmentos>')).toBeLessThan(last.indexOf(baseInput.content));
+    });
+
+    it('devuelve como sources los fragmentos de la búsqueda', async () => {
+      const result = await runNormativaAgent(baseInput);
+      expect(result.sources).toEqual(FRAGMENTS);
+    });
+
+    it('sin fragmentos, el modelo recibe el aviso de que no hay información verificada', async () => {
+      vi.mocked(searchCorpus).mockResolvedValueOnce([]);
+      const result = await runNormativaAgent(baseInput);
+      expect(lastSent()).toContain(`<fragmentos>\n${NO_VERIFIED_INFO}\n</fragmentos>`);
+      expect(result.sources).toEqual([]);
+    });
   });
 
-  it('includes conversation history in messages', async () => {
-    const { createReactAgent } = await import('@langchain/langgraph/prebuilt');
-    const mockInvoke = vi.fn().mockResolvedValue({ messages: [{ content: 'respuesta' }] });
-    vi.mocked(createReactAgent).mockReturnValueOnce({ invoke: mockInvoke } as never);
+  it('devuelve el texto del modelo y sus citas', async () => {
+    const result = await runNormativaAgent(baseInput);
+    expect(result.response).toBe(ANSWER);
+    expect(result.citations.length).toBeGreaterThan(0);
+  });
 
+  it('une los bloques de texto si el modelo devuelve varios', async () => {
+    modelInvoke.mockResolvedValueOnce({
+      content: [
+        { type: 'text', text: 'Primera parte. ' },
+        { type: 'text', text: 'Segunda parte.' },
+      ],
+    });
+    const result = await runNormativaAgent(baseInput);
+    expect(result.response).toBe('Primera parte. Segunda parte.');
+  });
+
+  it('incluye el historial de la conversación', async () => {
     await runNormativaAgent({
+      ...baseInput,
       content: 'Pregunta nueva',
       conversationHistory: [
         { role: 'user', content: 'Pregunta anterior' },
         { role: 'assistant', content: 'Respuesta anterior' },
       ],
-      userId: 'u1',
-      vertical: 'nacionalidad_residencia',
     });
-
-    expect(mockInvoke).toHaveBeenCalledWith(
-      expect.objectContaining({
-        messages: expect.arrayContaining([
-          expect.objectContaining({ content: 'Pregunta anterior' }),
-          expect.objectContaining({ content: 'Respuesta anterior' }),
-          expect.objectContaining({ content: 'Pregunta nueva' }),
-        ]),
-      }),
-    );
-  });
-
-  it('crea la búsqueda en el corpus aunque no haya OPENAI_API_KEY', async () => {
-    const { createReactAgent } = await import('@langchain/langgraph/prebuilt');
-    const saved = process.env.OPENAI_API_KEY;
-    delete process.env.OPENAI_API_KEY;
-    vi.mocked(createReactAgent).mockClear();
-    try {
-      await runNormativaAgent({
-        content: '¿Cuántos años?',
-        conversationHistory: [],
-        userId: 'u1',
-        vertical: 'nacionalidad_residencia',
-      });
-    } finally {
-      if (saved !== undefined) process.env.OPENAI_API_KEY = saved;
-    }
-
-    const { tools } = vi.mocked(createReactAgent).mock.calls[0]![0] as {
-      tools: { name: string }[];
-    };
-    expect(tools.map((t) => t.name)).toEqual(['search_corpus']);
-  });
-
-  it('devuelve como sources los fragmentos que recuperó search_corpus', async () => {
-    const { createReactAgent } = await import('@langchain/langgraph/prebuilt');
-    const fragments =
-      '[Fragmento 1 — codigo_civil (https://www.boe.es/x)]\nArtículo 22.1 del Código Civil.' +
-      '\n\n---\n\n' +
-      '[Fragmento 2 — BOE (https://www.boe.es/y)]\nRD 1004/2015, art. 11.3.';
-    vi.mocked(createReactAgent).mockReturnValueOnce({
-      invoke: vi.fn().mockResolvedValue({
-        messages: [
-          { content: 'pregunta' },
-          { name: 'search_corpus', content: fragments },
-          { name: 'search_corpus', content: NO_VERIFIED_INFO },
-          { content: 'Según el Art. 22.1 del Código Civil, diez años.' },
-        ],
-      }),
-    } as never);
-
-    const result = await runNormativaAgent({
-      content: '¿Cuántos años?',
-      conversationHistory: [],
-      userId: 'u1',
-      vertical: 'nacionalidad_residencia',
-    });
-
-    expect(result.sources).toEqual([
-      '[Fragmento 1 — codigo_civil (https://www.boe.es/x)]\nArtículo 22.1 del Código Civil.',
-      '[Fragmento 2 — BOE (https://www.boe.es/y)]\nRD 1004/2015, art. 11.3.',
-    ]);
-  });
-
-  it('sin búsqueda, sources está vacío', async () => {
-    const result = await runNormativaAgent({
-      content: '¿Cuántos años?',
-      conversationHistory: [],
-      userId: 'u1',
-      vertical: 'nacionalidad_residencia',
-    });
-    expect(result.sources).toEqual([]);
+    const contents = sentMessages().map((m) => String(m.content));
+    expect(contents).toContain('Pregunta anterior');
+    expect(contents).toContain('Respuesta anterior');
+    expect(lastSent()).toContain('Pregunta nueva');
   });
 
   it('el recordatorio del reintento no sugiere normas derogadas', async () => {
-    const { createReactAgent } = await import('@langchain/langgraph/prebuilt');
-    const mockInvoke = vi.fn().mockResolvedValue({ messages: [{ content: 'respuesta' }] });
-    vi.mocked(createReactAgent).mockReturnValueOnce({ invoke: mockInvoke } as never);
-
     await runNormativaAgent({
+      ...baseInput,
       content: '¿Qué norma regula el CCSE?',
-      conversationHistory: [],
-      userId: 'u1',
-      vertical: 'nacionalidad_residencia',
       forceRetryWithCitationReminder: true,
     });
-
-    const { messages } = mockInvoke.mock.calls[0]![0] as { messages: { content: unknown }[] };
-    const last = String(messages[messages.length - 1]!.content);
-    expect(last).toMatch(/search_corpus/);
-    expect(findRepealedNorms(last)).toEqual([]);
+    expect(lastSent()).toMatch(/fragmentos/);
+    expect(findRepealedNorms(lastSent())).toEqual([]);
   });
 
   it('agrega la corrección del validador al reintento (SPEC 10)', async () => {
-    const { createReactAgent } = await import('@langchain/langgraph/prebuilt');
-    const mockInvoke = vi.fn().mockResolvedValue({ messages: [{ content: 'respuesta' }] });
-    vi.mocked(createReactAgent).mockReturnValueOnce({ invoke: mockInvoke } as never);
-
     await runNormativaAgent({
+      ...baseInput,
       content: '¿Cuántos años necesito?',
-      conversationHistory: [],
-      userId: 'u1',
-      vertical: 'nacionalidad_residencia',
       forceRetryWithCitationReminder: true,
       retryCorrection: '- plazo general: no son 5 años (art. 22.1 CC: 10 años).',
     });
+    expect(lastSent()).toContain('¿Cuántos años necesito?');
+    expect(lastSent()).toContain('no son 5 años (art. 22.1 CC: 10 años)');
+  });
 
-    const { messages } = mockInvoke.mock.calls[0]![0] as { messages: { content: unknown }[] };
-    const last = String(messages[messages.length - 1]!.content);
-    expect(last).toContain('¿Cuántos años necesito?');
-    expect(last).toContain('no son 5 años (art. 22.1 CC: 10 años)');
-    expect(last).toMatch(/search_corpus/);
+  it('el reintento busca con la pregunta, no con el recordatorio', async () => {
+    await runNormativaAgent({ ...baseInput, forceRetryWithCitationReminder: true });
+    expect(vi.mocked(searchCorpus).mock.calls[0]![2]).toBe(baseInput.content);
   });
 
   it('el prompt no trae datos legales de memoria ni normas derogadas', () => {
     expect(findRepealedNorms(NORMATIVA_SYSTEM_PROMPT)).toEqual([]);
     expect(NORMATIVA_SYSTEM_PROMPT).not.toMatch(/25 preguntas|45 minutos|REFERENCIA LEGAL/);
-    expect(NORMATIVA_SYSTEM_PROMPT).toMatch(/search_corpus/);
+    expect(NORMATIVA_SYSTEM_PROMPT).toMatch(/<fragmentos>/);
+    expect(NORMATIVA_SYSTEM_PROMPT).not.toMatch(/search_corpus/);
+    expect(NORMATIVA_SYSTEM_PROMPT).toMatch(/no los menciones/);
   });
 
   it('registra la respuesta en el audit log con la identidad de normativa', async () => {
-    vi.mocked(logAgentAction).mockClear();
-    await runNormativaAgent({
-      content: '¿Cuántos años?',
-      conversationHistory: [],
-      userId: 'u1',
-      vertical: 'nacionalidad_residencia',
-    });
-
+    await runNormativaAgent(baseInput);
     expect(logAgentAction).toHaveBeenCalledWith(
       expect.objectContaining({
         agentId: 'agent:normativa:v1',

@@ -3,6 +3,8 @@ import { runNormativaAgent } from '../normativa/agent.js';
 import { runEligibilityAgent } from '../eligibility/agent.js';
 import { runValidatorAgent } from '../validator/index.js';
 import { runCcseAgent } from '../ccse/chatAgent.js';
+import { logAgentAction } from '../../nhi/auditLogger.js';
+import { AGENT_IDENTITIES } from '../../nhi/agentIdentities.js';
 import type {
   OrchestratorHooks,
   OrchestratorInput,
@@ -92,7 +94,7 @@ export async function runOrchestrator(
   onStatus?.('analyzing');
   let triage: Awaited<ReturnType<typeof triageQuery>>;
   try {
-    triage = await triageQuery(input);
+    triage = await (input.triage ?? triageQuery(input));
   } catch (err) {
     console.error('[orchestrator] triage error:', String(err));
     return {
@@ -103,7 +105,17 @@ export async function runOrchestrator(
     };
   }
 
-  switch (triage!.route) {
+  // Aquí y no en triageQuery: si el juez de jailbreak bloquea, el triage que arrancó en
+  // paralelo se descarta y no queda en la auditoría (SPEC 12).
+  await logAgentAction({
+    agentId: AGENT_IDENTITIES.planner.id,
+    action: 'triage_query',
+    userId: input.userId,
+    scopeUsed: 'read:user_context,read:conversation_history',
+    details: { route: triage.route, hasActiveCcseAttempt: input.hasActiveCcseAttempt ?? false },
+  });
+
+  switch (triage.route) {
     case 'normativa':
       return runNormativaRoute(input, triage.subQuery, onStatus);
 

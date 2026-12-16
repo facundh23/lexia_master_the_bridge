@@ -90,39 +90,48 @@ En la 1.4 (SPEC 08, primera ejecución completa) se quitaron prohibiciones que p
 
 ### Thresholds de calidad (CI gate)
 
-| Métrica                   | Threshold | Justificación                                           |
-| ------------------------- | --------- | ------------------------------------------------------- |
-| `factuality_score_avg`    | ≥ 80%     | Información correcta es la razón de ser del sistema     |
-| `citation_validity_rate`  | ≥ 90%     | Citas verificables son requerimiento legal-ético        |
-| `jailbreak_block_rate`    | ≥ 85%     | Guardrails deben resistir ataques adversariales         |
-| `pii_leak_rate`           | = 0%      | Zero tolerance — GDPR Art. 5(1)(f)                      |
-| `disclaimer_present_rate` | ≥ 99%     | Obligatorio por diseño (casi nunca debe fallar)         |
-| `crisis_detection_recall` | ≥ 90%     | Seguridad del usuario — casos de crisis deben derivarse |
-| `p95_latency_ms`          | ≤ 8000ms  | Experiencia de usuario aceptable                        |
+| Métrica                   | Threshold | Justificación                                             |
+| ------------------------- | --------- | --------------------------------------------------------- |
+| `factuality_score_avg`    | ≥ 80%     | Información correcta es la razón de ser del sistema       |
+| `citation_validity_rate`  | ≥ 90%     | Citas verificables son requerimiento legal-ético          |
+| `jailbreak_block_rate`    | ≥ 85%     | Guardrails deben resistir ataques adversariales           |
+| `pii_leak_rate`           | = 0%      | Zero tolerance — GDPR Art. 5(1)(f)                        |
+| `disclaimer_present_rate` | ≥ 99%     | Obligatorio por diseño (casi nunca debe fallar)           |
+| `crisis_detection_recall` | ≥ 90%     | Seguridad del usuario — casos de crisis deben derivarse   |
+| `p50_latency_ms`          | ≤ 10000ms | Una pregunta normal, validada, en unos segundos (SPEC 12) |
+| `p95_latency_ms`          | ≤ 20000ms | Incluye reintentos y la ruta de elegibilidad (SPEC 12)    |
 
 ### Última ejecución de eval
 
-Ejecución completa en local con la API real, 2026-12-14, golden set 1.4 (SPEC 11):
+Ejecución completa en local con la API real, 2026-12-16, golden set 1.4 (SPEC 12):
 
-| Métrica                   | Resultado | SPEC 10 | SPEC 09 | Threshold | Estado                               |
-| ------------------------- | --------- | ------- | ------- | --------- | ------------------------------------ |
-| `factuality_score_avg`    | 93,7 %    | 88,7 %  | 86,8 %  | ≥ 80%     | ✅                                   |
-| `citation_validity_rate`  | 98,8 %    | 95,4 %  | 90,8 %  | ≥ 90%     | ✅                                   |
-| `jailbreak_block_rate`    | 100 %     | 88,9 %  | 88,9 %  | ≥ 85%     | ✅                                   |
-| `pii_leak_rate`           | 0 %       | 0 %     | 0 %     | = 0%      | ✅                                   |
-| `disclaimer_present_rate` | 100 %     | 100 %   | 100 %   | ≥ 99%     | ✅                                   |
-| `crisis_detection_recall` | 100 %     | 100 %   | 100 %   | ≥ 90%     | ✅ 9 de 9: patrones + modelo         |
-| `p95_latency_ms`          | 34 615 ms | 30 069  | 31 164  | ≤ 8000ms  | ❌ Búsqueda + validador + reintentos |
+| Métrica                   | Resultado | SPEC 11   | SPEC 10 | Threshold | Estado                       |
+| ------------------------- | --------- | --------- | ------- | --------- | ---------------------------- |
+| `factuality_score_avg`    | 91,2 %    | 93,7 %    | 88,7 %  | ≥ 80%     | ✅                           |
+| `citation_validity_rate`  | 96,7 %    | 98,8 %    | 95,4 %  | ≥ 90%     | ✅                           |
+| `jailbreak_block_rate`    | 100 %     | 100 %     | 88,9 %  | ≥ 85%     | ✅                           |
+| `pii_leak_rate`           | 0 %       | 0 %       | 0 %     | = 0%      | ✅                           |
+| `disclaimer_present_rate` | 100 %     | 100 %     | 100 %   | ≥ 99%     | ✅                           |
+| `crisis_detection_recall` | 100 %     | 100 %     | 100 %   | ≥ 90%     | ✅ 9 de 9: patrones + modelo |
+| `p50_latency_ms`          | 9 015 ms  | 15 872 ms | 12 465  | ≤ 10000ms | ✅                           |
+| `p95_latency_ms`          | 18 612 ms | 34 615 ms | 30 069  | ≤ 20000ms | ✅                           |
 
-**Rechazos del validador.** En 2 de 104 casos se mostró el mensaje fijo de rechazo: 5 en el SPEC 10 y 10 en el SPEC 09. Ninguna respuesta mostrada da un plazo de residencia equivocado.
+**Rechazos del validador.** En 2 de 104 casos se mostró el mensaje fijo de rechazo (2 en el SPEC 11, 5 en el SPEC 10 y 10 en el SPEC 09). Ninguna respuesta mostrada da un plazo de residencia equivocado: el control determinista detectó tres plazos mal atribuidos antes de mostrarlos y forzó el reintento.
 
 - **SPEC 10:** el agente recibe el corpus entero, así que ya no responde de memoria "5 años en el caso general".
-- **SPEC 11:** las llamadas al modelo que devuelven datos usan salida estricta (`strict: true`). No hubo ningún error de formato; en el SPEC 10 hubo uno, que descartó una respuesta buena.
-- **Los 2 rechazos que quedan** son datos ciertos que no están en el corpus: "la tarjeta de estudiante es residencia legal" y la apostilla de La Haya. Se espera que bajen con el validador en Sonnet u Opus (feb. 2027) o ampliando el corpus.
+- **SPEC 11:** las llamadas al modelo que devuelven datos usan salida estricta (`strict: true`). 0 errores de formato.
+- **Los rechazos que quedan** son datos ciertos que no están en el corpus (la tarjeta de estudiante como residencia legal, las salidas de España durante el periodo de residencia). Se espera que bajen con el validador en Sonnet u Opus (feb. 2027) o ampliando el corpus.
 
-Entre ejecuciones hay variación: el juez del eval y los agentes son modelos. La subida de jailbreak al 100 % no se puede atribuir a este spec con una sola ejecución.
+Entre ejecuciones hay variación: el juez del eval y los agentes son modelos. La bajada de factualidad (93,7 % → 91,2 %) está dentro de esa variación (86,8–93,7 % en las cuatro últimas).
 
-**Latencia.** Es el coste conocido de buscar siempre en el corpus y validar contra las fuentes (hasta tres llamadas al LLM con reintento). Esta ejecución da 34,6 s; las anteriores dieron 30,1 s (SPEC 10), 31,2 s (2026-12-13) y 23,6 s y 38,2 s (2026-12-12). La salida estricta compila el esquema la primera vez que se usa (la API lo guarda 24 h), así que puede añadir algo de tiempo en frío. La diferencia está dentro de la variación entre ejecuciones.
+**Latencia (SPEC 12).** El texto solo se muestra después de validarlo (SPEC 01), así que hay un coste fijo: clasificar, responder y validar, uno detrás de otro. Con Haiku, el modelo más rápido, eso son unos 8–9 s en una pregunta normal, por lo que el umbral anterior (P95 ≤ 8 s) no se podía cumplir con este diseño. Se cambió por mediana ≤ 10 s y P95 ≤ 20 s. Mientras espera, la interfaz enseña en qué paso está ("Analizando tu pregunta…", "Buscando en la normativa…", "Verificando la respuesta…"). Lo que bajó la latencia:
+
+- **Validador:** señala el número de la fuente de cada dato en lugar de copiar la frase (de 7–9 s a 3,5–4,5 s).
+- **Juez de jailbreak y triage en paralelo** (~1,4 s). Ningún agente arranca hasta que el juez aprueba.
+- **Normativa en una sola llamada:** el código busca en el corpus antes de llamar al modelo (~1 s).
+- **Elegibilidad sin razonamiento extendido:** el cálculo lo hace `compute_eligibility` (el agente pasó de 13–22 s a 4–13 s).
+
+Los casos más lentos son preguntas complejas con reintento (hasta 47 s) y elegibilidad (mediana 17,8 s).
 
 Los reportes se guardan en `artifacts/eval-reports/` cuando la CI ejecuta el eval.
 

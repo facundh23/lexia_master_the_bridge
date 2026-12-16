@@ -39,6 +39,8 @@ vi.mock('../../src/agents/ccse/chatAgent.js', () => ({
   }),
 }));
 
+vi.mock('../../src/nhi/auditLogger.js', () => ({ logAgentAction: vi.fn() }));
+
 vi.mock('../../src/agents/validator/index.js', () => ({
   runValidatorAgent: vi.fn().mockResolvedValue({ valid: true, reason: 'mocked' }),
 }));
@@ -49,6 +51,7 @@ import { runEligibilityAgent } from '../../src/agents/eligibility/agent.js';
 import { runValidatorAgent } from '../../src/agents/validator/index.js';
 import { runCcseAgent } from '../../src/agents/ccse/chatAgent.js';
 import { runOrchestrator } from '../../src/agents/orchestrator/graph.js';
+import { logAgentAction } from '../../src/nhi/auditLogger.js';
 
 describe('triageQuery', () => {
   const baseInput = {
@@ -558,5 +561,49 @@ describe('runOrchestrator — el validador recibe las fuentes (SPEC 08)', () => 
       ['Uno.', 'eligibility', ['ref', '{"a":1}']],
       ['Dos.', 'eligibility', ['ref', '{"a":2}']],
     ]);
+  });
+});
+
+// SPEC 12: lexiaCore arranca el triage a la vez que el juez de jailbreak y se lo pasa ya en marcha.
+describe('runOrchestrator — triage ya arrancado (SPEC 12)', () => {
+  const input = {
+    content: '¿Cuántos años necesito?',
+    userId: 'u1',
+    vertical: 'nacionalidad_residencia',
+    conversationHistory: [] as Array<{ role: 'user' | 'assistant'; content: string }>,
+  };
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it('usa el triage recibido y no vuelve a llamarlo', async () => {
+    const triage = Promise.resolve({ route: 'eligibility' as const, subQuery: 'llevo 3 años' });
+    const result = await runOrchestrator({ ...input, triage });
+    expect(triageQuery).not.toHaveBeenCalled();
+    expect(result.route).toBe('eligibility');
+    expect(vi.mocked(runEligibilityAgent).mock.calls[0]![0].content).toBe('llevo 3 años');
+  });
+
+  it('si el triage recibido falla, devuelve el rechazo fijo como hoy', async () => {
+    const triage = Promise.reject(new Error('boom'));
+    const result = await runOrchestrator({ ...input, triage });
+    expect(result.aiGenerated).toBe(false);
+    expect(result.response).toMatch(/No puedo proporcionar/);
+    expect(runNormativaAgent).not.toHaveBeenCalled();
+  });
+
+  it('registra el triage en la auditoría cuando lo usa', async () => {
+    const triage = Promise.resolve({ route: 'normativa' as const, subQuery: 'plazos' });
+    await runOrchestrator({ ...input, triage });
+    expect(logAgentAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'triage_query',
+        details: expect.objectContaining({ route: 'normativa' }),
+      }),
+    );
+  });
+
+  it('sin triage recibido, lo llama él (como hasta ahora)', async () => {
+    await runOrchestrator(input);
+    expect(triageQuery).toHaveBeenCalledTimes(1);
   });
 });

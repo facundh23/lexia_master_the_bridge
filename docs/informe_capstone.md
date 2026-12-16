@@ -134,7 +134,7 @@ graph TB
         subgraph agents["Sistema multi-agente"]
             T["Triage\nenrutador"]
             AN["Normativa\nRAG + Claude Haiku"]
-            AE["Eligibility\nClaude Sonnet + thinking"]
+            AE["Eligibility\nClaude Sonnet + cálculo determinista"]
             AC["CCSE · Quiz"]
         end
 
@@ -173,7 +173,7 @@ flowchart TD
     F["Agente Normativa"]
     G["Pipeline RAG\nembed → dense + BM25 → RRF → rerank\ndevuelve top 6 chunks con fuentes"]
     H["Claude Haiku genera respuesta\ncon citas obligatorias"]
-    I["Agente Eligibility\nClaude Sonnet + extended thinking"]
+    I["Agente Eligibility\nClaude Sonnet + compute_eligibility"]
     J["Agente CCSE\ngeneración o evaluación de quiz"]
     K["Guardrails de salida\n¿Tiene citas? ¿Hay consejo legal? → Disclaimer"]
     L["Respuesta final\n'Según el Art. 22 del Código Civil...'"]
@@ -249,29 +249,29 @@ No todas las preguntas son iguales. Un sistema que intenta responder todo con el
 
 Una decisión de diseño clave fue usar **dos modelos distintos según la complejidad**:
 
-| Caso                             | Modelo                                    | Motivo                    |
-| -------------------------------- | ----------------------------------------- | ------------------------- |
-| Preguntas simples, streaming     | Claude Haiku 4.5                          | Rápido y económico        |
-| Cálculo de elegibilidad complejo | Claude Sonnet 4.6 con _extended thinking_ | Razonamiento más profundo |
+| Caso                             | Modelo                                       | Motivo                              |
+| -------------------------------- | -------------------------------------------- | ----------------------------------- |
+| Preguntas simples, streaming     | Claude Haiku 4.5                             | Rápido y económico                  |
+| Cálculo de elegibilidad complejo | Claude Sonnet 4.6 + herramienta determinista | Extraer datos y explicar el cálculo |
 
-**¿Qué es extended thinking?**  
-Es una capacidad de Claude Sonnet donde el modelo puede "pensar en voz alta" antes de responder, asignando un presupuesto de tokens para razonamiento interno (entre 3.000 y 8.000 tokens según la complejidad del caso). Es especialmente útil cuando hay múltiples variables: país de origen, fecha de entrada, interrupciones de residencia, hijos menores, etc.
+**¿Y el extended thinking?**  
+Al principio el agente de elegibilidad usaba _extended thinking_: un presupuesto de tokens (entre 3.000 y 8.000) para que el modelo razonara antes de responder. En el SPEC 12 se quitó. El cálculo de plazos y fechas lo hace una herramienta determinista (`compute_eligibility`), así que el modelo solo tiene que extraer los datos de la pregunta y explicar el resultado. Sin thinking, el agente pasó de 13–22 s a 4–13 s, y las respuestas de prueba siguen pasando el validador con el cálculo correcto.
 
-> **Analogía:** es como la diferencia entre hacer una multiplicación simple de cabeza vs. resolver un problema de optimización con papel. El mismo "cerebro", pero con más espacio para pensar.
+> **Analogía:** si la calculadora ya hace la cuenta, no hace falta repetirla a mano en un papel aparte.
 
 ### 4.4 Configuración técnica y parametrización
 
 Los modelos no se usan con sus valores por defecto. Cada agente tiene parámetros ajustados a su función:
 
-| Agente              | Modelo                      | temperature                    | Parámetros especiales                                                  |
-| ------------------- | --------------------------- | ------------------------------ | ---------------------------------------------------------------------- |
-| Triage              | `claude-haiku-4-5-20251001` | `0`                            | Structured output (Zod schema) — devuelve JSON forzado, no texto libre |
-| Normativa           | `claude-haiku-4-5-20251001` | `0`                            | Streaming SSE, prompt caching (`cache_control: ephemeral`)             |
-| Eligibility         | `claude-sonnet-4-6`         | `1` (obligatorio con thinking) | `budget_tokens: 3000–8000`, `maxTokens: budget + 4096`                 |
-| Guardrail LLM Judge | `claude-haiku-4-5-20251001` | `0`                            | Structured output binario (blocked: boolean)                           |
+| Agente              | Modelo                      | temperature | Parámetros especiales                                                                 |
+| ------------------- | --------------------------- | ----------- | ------------------------------------------------------------------------------------- |
+| Triage              | `claude-haiku-4-5-20251001` | `0`         | Structured output (Zod schema) — devuelve JSON forzado, no texto libre                |
+| Normativa           | `claude-haiku-4-5-20251001` | `0`         | Streaming SSE, prompt caching (`cache_control: ephemeral`)                            |
+| Eligibility         | `claude-sonnet-4-6`         | `0`         | Sin extended thinking (SPEC 12), `maxTokens: 4096`, herramienta `compute_eligibility` |
+| Guardrail LLM Judge | `claude-haiku-4-5-20251001` | `0`         | Structured output binario (blocked: boolean)                                          |
 
 **¿Por qué temperature=0?**  
-En un dominio legal, la variabilidad es un riesgo. `temperature=0` hace que el modelo sea determinista: dada la misma pregunta y los mismos documentos recuperados, la respuesta es siempre la misma. Solo el agente de eligibilidad usa `temperature=1`, porque es obligatorio cuando se activa extended thinking.
+En un dominio legal, la variabilidad es un riesgo. `temperature=0` hace que el modelo sea determinista: dada la misma pregunta y los mismos documentos recuperados, la respuesta es siempre la misma. Todos los agentes la usan; el de elegibilidad usaba `temperature=1` mientras tuvo extended thinking (obligatorio con thinking), hasta el SPEC 12.
 
 **Estructura de los mensajes (todos los agentes):**
 
@@ -319,11 +319,13 @@ El sistema usa dos modelos con precios distintos. El coste por mensaje varía se
 
 **Estimación por mensaje según ruta:**
 
-| Ruta                            | Frecuencia    | Tokens aprox.        | Coste aprox. |
-| ------------------------------- | ------------- | -------------------- | ------------ |
-| Normativa (Haiku)               | 80% consultas | 3.700 in + 650 out   | ~$0,006      |
-| Eligibility (Sonnet + thinking) | 15% consultas | 1.500 in + 8.000 out | ~$0,125      |
-| Out of scope (Haiku, sin RAG)   | 5% consultas  | 700 in + 150 out     | ~$0,001      |
+| Ruta                             | Frecuencia    | Tokens aprox.        | Coste aprox. |
+| -------------------------------- | ------------- | -------------------- | ------------ |
+| Normativa (Haiku)                | 80% consultas | 3.700 in + 650 out   | ~$0,006      |
+| Eligibility (Sonnet + thinking)¹ | 15% consultas | 1.500 in + 8.000 out | ~$0,125      |
+| Out of scope (Haiku, sin RAG)    | 5% consultas  | 700 in + 150 out     | ~$0,001      |
+
+¹ Estimación hecha cuando elegibilidad usaba _extended thinking_. Desde el SPEC 12 no lo usa y la salida baja a unos 600–900 tokens por respuesta, así que el coste real de esta ruta y la media ponderada son menores.
 
 **Coste medio ponderado (sin caché):** ~$0,025 / mensaje  
 **Coste medio ponderado (con prompt caching activo):** ~$0,018 / mensaje (ahorro ~28%)
@@ -508,16 +510,16 @@ Es importante ser honesto sobre las limitaciones:
 
 Esta sección resume las decisiones no triviales que tomé durante el desarrollo y el razonamiento detrás de cada una.
 
-| Decisión                               | Alternativa descartada                 | Motivo                                                                                 |
-| -------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------- |
-| RAG sobre corpus legal                 | Fine-tuning del LLM                    | Actualización inmediata + citas verificables                                           |
-| Búsqueda híbrida (dense + BM25)        | Solo búsqueda vectorial                | BM25 captura términos legales exactos que los embeddings pueden perder                 |
-| Dual-LLM (Haiku + Sonnet con thinking) | Un solo modelo para todo               | Optimización de costo/latencia vs. calidad según complejidad                           |
-| Evaluación determinista del CCSE       | LLM evalúa respuestas                  | Las respuestas del quiz son hechos, no interpretaciones                                |
-| PAT con SHA-256                        | bcrypt                                 | La alta entropía del token hace innecesario bcrypt; SHA-256 es suficiente y más rápido |
-| stdio transport para MCP               | Puerto HTTP expuesto                   | No expone superficie de ataque en la máquina del gestor                                |
-| 8 guardrails arquitectónicos           | Prompt engineering solo                | El prompt puede ser bypasado; los guardrails están en el código y son inviolables      |
-| LLM-as-judge para evaluación           | Métricas de NLP clásicas (BLEU, ROUGE) | BLEU/ROUGE miden similitud de texto, no calidad legal ni seguridad                     |
+| Decisión                         | Alternativa descartada                 | Motivo                                                                                 |
+| -------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------- |
+| RAG sobre corpus legal           | Fine-tuning del LLM                    | Actualización inmediata + citas verificables                                           |
+| Búsqueda híbrida (dense + BM25)  | Solo búsqueda vectorial                | BM25 captura términos legales exactos que los embeddings pueden perder                 |
+| Dual-LLM (Haiku + Sonnet)        | Un solo modelo para todo               | Optimización de costo/latencia vs. calidad según complejidad                           |
+| Evaluación determinista del CCSE | LLM evalúa respuestas                  | Las respuestas del quiz son hechos, no interpretaciones                                |
+| PAT con SHA-256                  | bcrypt                                 | La alta entropía del token hace innecesario bcrypt; SHA-256 es suficiente y más rápido |
+| stdio transport para MCP         | Puerto HTTP expuesto                   | No expone superficie de ataque en la máquina del gestor                                |
+| 8 guardrails arquitectónicos     | Prompt engineering solo                | El prompt puede ser bypasado; los guardrails están en el código y son inviolables      |
+| LLM-as-judge para evaluación     | Métricas de NLP clásicas (BLEU, ROUGE) | BLEU/ROUGE miden similitud de texto, no calidad legal ni seguridad                     |
 
 ---
 
