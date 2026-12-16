@@ -39,10 +39,10 @@ export interface AgentRunResult {
   sources: string[];
 }
 
-/** Los fragmentos van delante de la pregunta, en el mismo mensaje (SPEC 12). */
+/** La normativa va delante de la pregunta, en el mismo mensaje (SPEC 12 y 13). */
 function withFragments(fragments: string[], question: string): string {
   const body = fragments.length > 0 ? fragments.join(FRAGMENT_SEPARATOR) : NO_VERIFIED_INFO;
-  return `<fragmentos>\n${body}\n</fragmentos>\n\n${question}`;
+  return `<normativa>\n${body}\n</normativa>\n\n${question}`;
 }
 
 export async function runNormativaAgent(input: AgentRunInput): Promise<AgentRunResult> {
@@ -70,7 +70,7 @@ export async function runNormativaAgent(input: AgentRunInput): Promise<AgentRunR
   const userContent = input.forceRetryWithCitationReminder
     ? retryContent(
         input.content,
-        '[Por favor, incluye al menos una cita legal específica (artículo y norma) tomada de los fragmentos]',
+        '[Por favor, incluye al menos una cita legal específica (artículo y norma) tomada de la normativa]',
         input.retryCorrection,
       )
     : input.content;

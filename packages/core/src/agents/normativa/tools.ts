@@ -7,7 +7,7 @@ export const FRAGMENT_SEPARATOR = '\n\n---\n\n';
 
 /** Sin fragmentos no hay base para afirmar nada concreto (SPEC 08). */
 export const NO_VERIFIED_INFO =
-  'No hay información verificada en el corpus para esta consulta. Dile a la persona que no tienes ese dato verificado y remítela a un profesional (abogado o gestor) o al Ministerio de Justicia. No des plazos, artículos, normas ni cifras de memoria.';
+  'No hay información verificada en la normativa para esta consulta. Dile a la persona que no tienes ese dato verificado y remítela a un profesional (abogado o gestor) o al Ministerio de Justicia. No des plazos, artículos, normas ni cifras de memoria.';
 
 /**
  * Fragmentos por búsqueda: el corpus verificado entero mientras sea pequeño (SPEC 10). Con 5,
@@ -36,7 +36,8 @@ export async function searchCorpus(
       const source = r.chunk.sourceUrl
         ? `${r.chunk.sourceType} (${r.chunk.sourceUrl})`
         : r.chunk.sourceType;
-      return `[Fragmento ${i + 1} — ${source}]\n${r.chunk.text}`;
+      // "Fuente" y no "Fragmento": el modelo repetía la palabra al usuario (SPEC 13).
+      return `[Fuente ${i + 1} — ${source}]\n${r.chunk.text}`;
     });
   } catch (err) {
     console.error('[searchCorpus] error al buscar en Chroma:', String(err));
