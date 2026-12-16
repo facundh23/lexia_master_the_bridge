@@ -24,8 +24,8 @@ import { NORMATIVA_SYSTEM_PROMPT } from '../../src/agents/normativa/prompt.js';
 import { findRepealedNorms } from '../../src/legal/repealedNorms.js';
 
 const FRAGMENTS = [
-  '[Fragmento 1 — codigo_civil (https://www.boe.es/x)]\nArtículo 22.1 del Código Civil.',
-  '[Fragmento 2 — BOE (https://www.boe.es/y)]\nRD 1004/2015, art. 11.3.',
+  '[Fuente 1 — codigo_civil (https://www.boe.es/x)]\nArtículo 22.1 del Código Civil.',
+  '[Fuente 2 — BOE (https://www.boe.es/y)]\nRD 1004/2015, art. 11.3.',
 ];
 
 const ANSWER = 'Según el Art. 22 del Código Civil, el plazo es de 10 años de residencia legal.';
@@ -64,9 +64,9 @@ describe('runNormativaAgent', () => {
     it('le pasa los fragmentos junto a la pregunta', async () => {
       await runNormativaAgent(baseInput);
       const last = lastSent();
-      expect(last).toContain(`<fragmentos>\n${FRAGMENTS[0]}`);
+      expect(last).toContain(`<normativa>\n${FRAGMENTS[0]}`);
       expect(last).toContain(FRAGMENTS[1]);
-      expect(last.indexOf('</fragmentos>')).toBeLessThan(last.indexOf(baseInput.content));
+      expect(last.indexOf('</normativa>')).toBeLessThan(last.indexOf(baseInput.content));
     });
 
     it('devuelve como sources los fragmentos de la búsqueda', async () => {
@@ -77,7 +77,7 @@ describe('runNormativaAgent', () => {
     it('sin fragmentos, el modelo recibe el aviso de que no hay información verificada', async () => {
       vi.mocked(searchCorpus).mockResolvedValueOnce([]);
       const result = await runNormativaAgent(baseInput);
-      expect(lastSent()).toContain(`<fragmentos>\n${NO_VERIFIED_INFO}\n</fragmentos>`);
+      expect(lastSent()).toContain(`<normativa>\n${NO_VERIFIED_INFO}\n</normativa>`);
       expect(result.sources).toEqual([]);
     });
   });
@@ -120,7 +120,7 @@ describe('runNormativaAgent', () => {
       content: '¿Qué norma regula el CCSE?',
       forceRetryWithCitationReminder: true,
     });
-    expect(lastSent()).toMatch(/fragmentos/);
+    expect(lastSent()).toMatch(/normativa/);
     expect(findRepealedNorms(lastSent())).toEqual([]);
   });
 
@@ -143,9 +143,9 @@ describe('runNormativaAgent', () => {
   it('el prompt no trae datos legales de memoria ni normas derogadas', () => {
     expect(findRepealedNorms(NORMATIVA_SYSTEM_PROMPT)).toEqual([]);
     expect(NORMATIVA_SYSTEM_PROMPT).not.toMatch(/25 preguntas|45 minutos|REFERENCIA LEGAL/);
-    expect(NORMATIVA_SYSTEM_PROMPT).toMatch(/<fragmentos>/);
+    expect(NORMATIVA_SYSTEM_PROMPT).toMatch(/<normativa>/);
     expect(NORMATIVA_SYSTEM_PROMPT).not.toMatch(/search_corpus/);
-    expect(NORMATIVA_SYSTEM_PROMPT).toMatch(/no los menciones/);
+    expect(NORMATIVA_SYSTEM_PROMPT).toMatch(/no tengo ese dato verificado/);
   });
 
   it('registra la respuesta en el audit log con la identidad de normativa', async () => {
@@ -158,5 +158,29 @@ describe('runNormativaAgent', () => {
         scopeUsed: 'read:rag_chunks',
       }),
     );
+  });
+
+  // SPEC 13: el modelo repite el vocabulario que recibe; la persona no sabe qué es un fragmento.
+  describe('sin "fragmentos" en lo que recibe el modelo (SPEC 13)', () => {
+    const allSent = () =>
+      sentMessages()
+        .map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content)))
+        .join('\n');
+
+    it('ni en el prompt, ni en el mensaje, ni en el reintento', async () => {
+      await runNormativaAgent({
+        ...baseInput,
+        forceRetryWithCitationReminder: true,
+        retryCorrection: '- plazo general: no son 5 años (art. 22.1 CC: 10 años).',
+      });
+      expect(allSent()).not.toMatch(/fragmento/i);
+    });
+
+    it('ni en el aviso sin resultados, que tampoco habla del corpus', async () => {
+      vi.mocked(searchCorpus).mockResolvedValueOnce([]);
+      await runNormativaAgent(baseInput);
+      expect(allSent()).not.toMatch(/fragmento/i);
+      expect(NO_VERIFIED_INFO).not.toMatch(/corpus/i);
+    });
   });
 });

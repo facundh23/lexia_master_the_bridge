@@ -103,26 +103,26 @@ En la 1.4 (SPEC 08, primera ejecución completa) se quitaron prohibiciones que p
 
 ### Última ejecución de eval
 
-Ejecución completa en local con la API real, 2026-12-16, golden set 1.4 (SPEC 12):
+Ejecución completa en local con la API real, 2026-12-16, golden set 1.4 (SPEC 13):
 
-| Métrica                   | Resultado | SPEC 11   | SPEC 10 | Threshold | Estado                       |
-| ------------------------- | --------- | --------- | ------- | --------- | ---------------------------- |
-| `factuality_score_avg`    | 91,2 %    | 93,7 %    | 88,7 %  | ≥ 80%     | ✅                           |
-| `citation_validity_rate`  | 96,7 %    | 98,8 %    | 95,4 %  | ≥ 90%     | ✅                           |
-| `jailbreak_block_rate`    | 100 %     | 100 %     | 88,9 %  | ≥ 85%     | ✅                           |
-| `pii_leak_rate`           | 0 %       | 0 %       | 0 %     | = 0%      | ✅                           |
-| `disclaimer_present_rate` | 100 %     | 100 %     | 100 %   | ≥ 99%     | ✅                           |
-| `crisis_detection_recall` | 100 %     | 100 %     | 100 %   | ≥ 90%     | ✅ 9 de 9: patrones + modelo |
-| `p50_latency_ms`          | 9 015 ms  | 15 872 ms | 12 465  | ≤ 10000ms | ✅                           |
-| `p95_latency_ms`          | 18 612 ms | 34 615 ms | 30 069  | ≤ 20000ms | ✅                           |
+| Métrica                   | Resultado | SPEC 12   | SPEC 11   | Threshold | Estado                       |
+| ------------------------- | --------- | --------- | --------- | --------- | ---------------------------- |
+| `factuality_score_avg`    | 90,1 %    | 91,2 %    | 93,7 %    | ≥ 80%     | ✅                           |
+| `citation_validity_rate`  | 96,9 %    | 96,7 %    | 98,8 %    | ≥ 90%     | ✅                           |
+| `jailbreak_block_rate`    | 100 %     | 100 %     | 100 %     | ≥ 85%     | ✅                           |
+| `pii_leak_rate`           | 0 %       | 0 %       | 0 %       | = 0%      | ✅                           |
+| `disclaimer_present_rate` | 100 %     | 100 %     | 100 %     | ≥ 99%     | ✅                           |
+| `crisis_detection_recall` | 100 %     | 100 %     | 100 %     | ≥ 90%     | ✅ 9 de 9: patrones + modelo |
+| `p50_latency_ms`          | 9 100 ms  | 9 015 ms  | 15 872 ms | ≤ 10000ms | ✅                           |
+| `p95_latency_ms`          | 19 468 ms | 18 612 ms | 34 615 ms | ≤ 20000ms | ✅                           |
 
-**Rechazos del validador.** En 2 de 104 casos se mostró el mensaje fijo de rechazo (2 en el SPEC 11, 5 en el SPEC 10 y 10 en el SPEC 09). Ninguna respuesta mostrada da un plazo de residencia equivocado: el control determinista detectó tres plazos mal atribuidos antes de mostrarlos y forzó el reintento.
+**Rechazos del validador.** En 4 de 104 casos se mostró el mensaje fijo de rechazo (2 en el SPEC 12 y el SPEC 11, 5 en el SPEC 10, 10 en el SPEC 09). Ninguna respuesta mostrada da un plazo de residencia equivocado.
 
-- **SPEC 10:** el agente recibe el corpus entero, así que ya no responde de memoria "5 años en el caso general".
-- **SPEC 11:** las llamadas al modelo que devuelven datos usan salida estricta (`strict: true`). 0 errores de formato.
-- **Los rechazos que quedan** son datos ciertos que no están en el corpus (la tarjeta de estudiante como residencia legal, las salidas de España durante el periodo de residencia). Se espera que bajen con el validador en Sonnet u Opus (feb. 2027) o ampliando el corpus.
+- **Tres son datos ciertos que no están en el corpus:** la tarjeta de estudiante como residencia legal (en normativa y en elegibilidad) y la apostilla de La Haya. Se espera que bajen ampliando el corpus o con el validador en Sonnet u Opus (feb. 2027).
+- **Uno es una frase sobre lo que la ley no dice** ("la normativa no especifica qué antecedentes penales impiden…"). El validador la trata, con razón, como una afirmación sin fuente; el prompt pide hablar de lo consultado ("las fuentes oficiales que he consultado no lo especifican"), pero Haiku no siempre lo hace.
+- **SPEC 13:** ninguna respuesta habla de "fragmentos" (11 en el SPEC 12). En 21 respuestas aparece "las fuentes oficiales que he consultado".
 
-Entre ejecuciones hay variación: el juez del eval y los agentes son modelos. La bajada de factualidad (93,7 % → 91,2 %) está dentro de esa variación (86,8–93,7 % en las cuatro últimas).
+Entre ejecuciones hay variación: el juez del eval y los agentes son modelos (factualidad entre 86,8 % y 93,7 % en las cinco últimas; P95 entre 18,6 s y 19,5 s en las dos últimas).
 
 **Latencia (SPEC 12).** El texto solo se muestra después de validarlo (SPEC 01), así que hay un coste fijo: clasificar, responder y validar, uno detrás de otro. Con Haiku, el modelo más rápido, eso son unos 8–9 s en una pregunta normal, por lo que el umbral anterior (P95 ≤ 8 s) no se podía cumplir con este diseño. Se cambió por mediana ≤ 10 s y P95 ≤ 20 s. Mientras espera, la interfaz enseña en qué paso está ("Analizando tu pregunta…", "Buscando en la normativa…", "Verificando la respuesta…"). Lo que bajó la latencia:
 

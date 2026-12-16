@@ -53,14 +53,14 @@ describe('searchCorpus', () => {
     });
   });
 
-  it('devuelve un fragmento por resultado, numerado y con su fuente', async () => {
+  it('devuelve un texto por resultado, numerado como fuente (SPEC 13)', async () => {
     vi.mocked(retrieveWithACL).mockResolvedValue([
       chunk('a', 'Artículo 22.1 del Código Civil. Diez años.'),
       chunk('b', 'RD 1004/2015, art. 11.3.', 'BOE'),
     ] as never);
     expect(await search()).toEqual([
-      '[Fragmento 1 — codigo_civil (https://www.boe.es/a)]\nArtículo 22.1 del Código Civil. Diez años.',
-      '[Fragmento 2 — BOE (https://www.boe.es/b)]\nRD 1004/2015, art. 11.3.',
+      '[Fuente 1 — codigo_civil (https://www.boe.es/a)]\nArtículo 22.1 del Código Civil. Diez años.',
+      '[Fuente 2 — BOE (https://www.boe.es/b)]\nRD 1004/2015, art. 11.3.',
     ]);
   });
 
