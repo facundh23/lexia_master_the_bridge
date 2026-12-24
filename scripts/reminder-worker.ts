@@ -1,18 +1,11 @@
 import cron from 'node-cron';
-import nodemailer from 'nodemailer';
+import { mailer } from '../apps/api/src/mailer.js';
 import { createDb, schema } from '../packages/db/src/index.js';
 import { isNull, lte, and, eq } from 'drizzle-orm';
 
 const db = createDb(
   process.env.DATABASE_URL ?? 'postgresql://lexia:lexia@localhost:5432/lexia_dev',
 );
-
-const mailer = nodemailer.createTransport({
-  host: process.env.SMTP_HOST ?? 'localhost',
-  port: Number(process.env.SMTP_PORT ?? '1025'),
-  secure: false,
-  tls: { rejectUnauthorized: false },
-});
 
 async function processReminders() {
   const now = new Date();
