@@ -3,6 +3,12 @@ import { users } from './auth.js';
 
 export const ccseQuestions = pgTable('ccse_questions', {
   id: uuid('id').primaryKey().defaultRandom(),
+  // Identificador en seeds/ccse/questions.json (SPEC 21). Nulo en las anteriores a ese archivo.
+  slug: text('slug').unique(),
+  // Tarea del examen, de 1 a 5.
+  examTask: integer('exam_task'),
+  // Año para el que una persona la revisó. El simulacro solo usa las de CCSE_BANK_YEAR.
+  validYear: integer('valid_year'),
   questionText: text('question_text').notNull(),
   options: json('options').$type<string[]>().notNull(),
   correctOption: integer('correct_option').notNull(),

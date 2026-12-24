@@ -19,6 +19,8 @@
     "eval": "tsx scripts/eval-runner.ts",
     "eval:smoke": "tsx scripts/eval-runner.ts --smoke",
     "eval:persist": "tsx scripts/eval-runner.ts --persist",
+    "ccse:review": "tsx scripts/ccse-review.ts",
+    "ccse:seed": "tsx packages/db/seeds/ccse_questions.ts",
     "red-team": "tsx scripts/red-team.ts",
     "ab-safety": "tsx scripts/ab-safety.ts"
   },

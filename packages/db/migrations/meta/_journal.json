@@ -78,6 +78,13 @@
       "when": 1796755825948,
       "tag": "0010_lonely_major_mapleleaf",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798135841456,
+      "tag": "0011_orange_kang",
+      "breakpoints": true
     }
   ]
 }

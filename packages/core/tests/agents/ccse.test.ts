@@ -6,6 +6,7 @@ const mockUpdate = vi.fn();
 const mockTransaction = vi.fn();
 
 vi.mock('@lexia/db', () => ({
+  CCSE_BANK_YEAR: 2027,
   createDb: vi.fn(() => ({
     select: mockSelect,
     insert: mockInsert,
@@ -13,7 +14,7 @@ vi.mock('@lexia/db', () => ({
     transaction: mockTransaction,
   })),
   schema: {
-    ccseQuestions: { id: {}, correctOption: {}, verifiedByHuman: {} },
+    ccseQuestions: { id: {}, correctOption: {}, verifiedByHuman: {}, validYear: {} },
     ccseAttempts: { id: {}, userId: {} },
     ccseAttemptQuestions: {},
   },
@@ -40,11 +41,13 @@ describe('generateCcseQuiz', () => {
       {
         id: 'q-1',
         questionText: '¿Test?',
-        options: ['A', 'B', 'C', 'D'],
+        examTask: 1,
+        validYear: 2027,
+        options: ['A', 'B', 'C'],
         correctOption: 2,
         category: 'constitucion',
         difficulty: 'easy',
-        verifiedByHuman: false,
+        verifiedByHuman: true,
         source: null,
         createdAt: new Date(),
       },
@@ -52,8 +55,8 @@ describe('generateCcseQuiz', () => {
 
     mockSelect.mockReturnValue({
       from: vi.fn().mockReturnValue({
-        orderBy: vi.fn().mockReturnValue({
-          limit: vi.fn().mockResolvedValue(mockQuestions),
+        where: vi.fn().mockReturnValue({
+          orderBy: vi.fn().mockResolvedValue(mockQuestions),
         }),
       }),
     });

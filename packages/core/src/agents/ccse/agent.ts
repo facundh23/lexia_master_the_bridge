@@ -1,7 +1,8 @@
-import { createDb, schema } from '@lexia/db';
+import { CCSE_BANK_YEAR, createDb, schema } from '@lexia/db';
 import { and, asc, desc, eq, exists, isNull, sql } from 'drizzle-orm';
 import { logAgentAction } from '../../nhi/auditLogger.js';
 import { AGENT_IDENTITIES } from '../../nhi/agentIdentities.js';
+import { pickExamQuestions } from './selection.js';
 
 let _coreDb: ReturnType<typeof createDb> | null = null;
 
@@ -65,12 +66,24 @@ export async function generateCcseQuiz(userId: string, size = 25): Promise<CCSEQ
   if (!db) return { attemptId: '', questions: [] };
 
   try {
-    const rawQuestions = await db
+    // Solo las que una persona revisó para el año del banco (SPEC 21).
+    const available = await db
       .select()
       .from(schema.ccseQuestions)
-      .orderBy(sql`RANDOM()`)
-      .limit(size);
-    if (rawQuestions.length === 0) return { attemptId: '', questions: [] };
+      .where(
+        and(
+          eq(schema.ccseQuestions.verifiedByHuman, true),
+          eq(schema.ccseQuestions.validYear, CCSE_BANK_YEAR),
+        ),
+      )
+      .orderBy(sql`RANDOM()`);
+    const rawQuestions = pickExamQuestions(available, size);
+    if (rawQuestions.length === 0) {
+      console.error(
+        `[ccse] faltan preguntas revisadas para ${CCSE_BANK_YEAR}: hay ${available.length} y el simulacro usa ${size}`,
+      );
+      return { attemptId: '', questions: [] };
+    }
 
     // El intento y sus preguntas se guardan juntos: sin las filas, el intento no se puede retomar.
     const attemptId = await db.transaction(async (tx) => {
