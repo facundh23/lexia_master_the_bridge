@@ -2,10 +2,12 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { pwnedPassword } from 'hibp';
 
 export async function hibpPasswordCheck(
-  request: FastifyRequest<{ Body: { password?: string } }>,
+  request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<void> {
-  const password = (request.body as { password?: string } | undefined)?.password;
+  // `password` en el registro, `newPassword` al recuperar la cuenta (SPEC 19).
+  const body = request.body as { password?: string; newPassword?: string } | undefined;
+  const password = body?.newPassword ?? body?.password;
   if (!password) return;
 
   // Skip HIBP in test environment to avoid network calls

@@ -110,6 +110,11 @@ export default function LoginPage() {
               <Button type="submit" disabled={loading}>
                 {loading ? 'Cargando...' : mode === 'signin' ? 'Entrar' : 'Crear cuenta'}
               </Button>
+              {mode === 'signin' && (
+                <Link href="/recuperar" className="text-center text-sm text-gray-500 underline">
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              )}
               <button
                 type="button"
                 className="text-sm text-gray-500 underline"
