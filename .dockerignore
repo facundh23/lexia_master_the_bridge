@@ -1,0 +1,12 @@
+.git
+.github
+.claude
+.claire
+**/node_modules
+**/dist
+**/.next
+**/*.log
+.env
+.env.*
+artifacts
+backups
