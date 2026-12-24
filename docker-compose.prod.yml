@@ -120,6 +120,7 @@ services:
       CORS_ORIGIN: https://${DOMAIN}
       NODE_ENV: production
       PORT: '4000'
+      ALLOWED_EMAILS: ${ALLOWED_EMAILS:-}
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
       LANGFUSE_BASE_URL: http://langfuse:3000
