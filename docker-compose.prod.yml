@@ -10,6 +10,9 @@ services:
     image: caddy:2-alpine
     container_name: lexia-caddy
     restart: unless-stopped
+    environment:
+      # El Caddyfile usa {$DOMAIN} como dirección del sitio.
+      DOMAIN: ${DOMAIN}
     ports:
       - '80:80'
       - '443:443'
@@ -100,15 +103,33 @@ services:
       LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
       LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
 
+  # Aplica las migraciones pendientes y termina. La API no arranca si fallan.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    working_dir: /app
+    command: ['pnpm', '--filter', '@lexia/db', 'db:migrate']
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lexia}
+
   api:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
     container_name: lexia-api
     restart: unless-stopped
+    volumes:
+      - embeddings_cache:/app/.cache/embeddings
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lexia}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
@@ -129,10 +150,12 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        # Solo se usa dentro de la red de Docker: el navegador llega a /api a través de Caddy.
+        NEXT_PUBLIC_API_URL: http://api:4000
     container_name: lexia-web
     restart: unless-stopped
     environment:
-      NEXT_PUBLIC_API_URL: https://${DOMAIN}/api
       NODE_ENV: production
 
 volumes:
@@ -140,5 +163,6 @@ volumes:
   chroma_data:
   minio_data:
   langfuse_db_data:
+  embeddings_cache:
   caddy_data:
   caddy_config:

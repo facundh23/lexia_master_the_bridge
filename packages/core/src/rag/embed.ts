@@ -1,5 +1,5 @@
 import { OpenAIEmbeddings } from '@langchain/openai';
-import { pipeline, type FeatureExtractionPipeline } from '@huggingface/transformers';
+import { env, pipeline, type FeatureExtractionPipeline } from '@huggingface/transformers';
 
 export interface EmbeddingClient {
   embedDocuments(texts: string[]): Promise<number[][]>;
@@ -7,6 +7,10 @@ export interface EmbeddingClient {
 }
 
 const LOCAL_MODEL = process.env.EMBEDDING_MODEL ?? 'Xenova/paraphrase-multilingual-MiniLM-L12-v2';
+
+// Por defecto el modelo se guarda dentro de node_modules, que en Docker no es escribible y se
+// pierde al recrear el contenedor (SPEC 15).
+if (process.env.EMBEDDING_CACHE_DIR) env.cacheDir = process.env.EMBEDDING_CACHE_DIR;
 
 let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
 

@@ -101,6 +101,19 @@ jobs:
           exit-code: '1'
           ignore-unfixed: true
 
+  docker-build:
+    name: Build production images
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_USER: lexia
+      POSTGRES_PASSWORD: lexia_ci_password
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build api, migrate and web
+        run: docker compose -f docker-compose.prod.yml build migrate api web
+      - name: Run migrations against an empty database
+        run: docker compose -f docker-compose.prod.yml run --rm migrate
+
   preflight:
     name: Preflight verticals
     runs-on: ubuntu-latest
