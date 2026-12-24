@@ -62,6 +62,10 @@ export async function buildServer(): Promise<FastifyInstance> {
 
   const app = Fastify({
     logger: { level: process.env.NODE_ENV === 'test' ? 'silent' : 'info' },
+    // En producción solo Caddy llega a la API, desde la red privada de Docker. Se confía en esa
+    // red, así que `request.ip` es la IP pública que Caddy añade a X-Forwarded-For. Sin esto,
+    // todos comparten los rate limits. (Fastify ya no acepta un número de saltos.)
+    trustProxy: process.env.NODE_ENV === 'production' ? ['loopback', 'uniquelocal'] : false,
   });
 
   await app.register(helmet);
