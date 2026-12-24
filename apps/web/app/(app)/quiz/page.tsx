@@ -43,6 +43,9 @@ export default function QuizPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ size: 25 }),
       });
+      if (res.status === 503) {
+        throw new Error('El simulacro no está disponible en este momento. Probá más tarde.');
+      }
       if (!res.ok) throw new Error('No se pudo iniciar el simulacro');
       const data = (await res.json()) as { attemptId: string; questions: Question[] };
       setQuiz({
@@ -132,8 +135,12 @@ export default function QuizPage() {
       {page === 'idle' && (
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-8 text-center space-y-4">
           <p className="text-gray-600">
-            El examen CCSE consta de <strong>25 preguntas</strong> de opción múltiple. Se aprueba
-            con el <strong>60% de aciertos</strong> (15/25).
+            El examen CCSE consta de <strong>25 preguntas</strong> de tres opciones o de verdadero o
+            falso. Se aprueba con el <strong>60% de aciertos</strong> (15/25).
+          </p>
+          <p className="text-sm text-gray-500">
+            Estas preguntas son de práctica y no son las oficiales. Preparate también con el manual
+            del Instituto Cervantes.
           </p>
           <button
             onClick={startQuiz}

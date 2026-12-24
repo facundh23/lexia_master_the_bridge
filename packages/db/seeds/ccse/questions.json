@@ -1,0 +1,2084 @@
+[
+  {
+    "id": "t1-001",
+    "task": 1,
+    "question": "¿En qué año se aprobó la Constitución española?",
+    "options": [
+      "1977",
+      "1978",
+      "1980"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 1: Gobierno, legislación y participación ciudadana",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-002",
+    "task": 1,
+    "question": "¿Cuántos artículos tiene la Constitución española?",
+    "options": [
+      "169",
+      "128",
+      "155"
+    ],
+    "correct": 0,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 1: Gobierno, legislación y participación ciudadana",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-003",
+    "task": 1,
+    "question": "¿Cuál es la forma política del Estado español según la Constitución?",
+    "options": [
+      "República federal",
+      "Monarquía absoluta",
+      "Monarquía parlamentaria"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 1.3",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-004",
+    "task": 1,
+    "question": "¿Cuál es el idioma oficial en todo el territorio español?",
+    "options": [
+      "El gallego",
+      "El vasco",
+      "El castellano"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 3",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-005",
+    "task": 1,
+    "question": "¿Qué órgano es el máximo intérprete de la Constitución española?",
+    "options": [
+      "El Consejo de Estado",
+      "El Tribunal Constitucional",
+      "El Defensor del Pueblo"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, arts. 159-165; Ley Orgánica 2/1979 del Tribunal Constitucional, art. 1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-006",
+    "task": 1,
+    "question": "¿Cuántos títulos tiene la Constitución española además del Título Preliminar?",
+    "options": [
+      "9",
+      "12",
+      "10"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 1: Gobierno, legislación y participación ciudadana",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-007",
+    "task": 1,
+    "question": "¿Qué establece el artículo 1.1 de la Constitución sobre el Estado español?",
+    "options": [
+      "España como Estado social y democrático de Derecho",
+      "La neutralidad religiosa del Estado",
+      "La división de poderes"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 1.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-008",
+    "task": 1,
+    "question": "¿Quién puede proponer la reforma de la Constitución española?",
+    "options": [
+      "Solo el Gobierno",
+      "Las Cortes Generales, el Gobierno y las Asambleas de las CCAA",
+      "El Rey a propuesta del Tribunal Supremo"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, arts. 87.1, 87.2 y 166",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-009",
+    "task": 1,
+    "question": "¿Cómo se denomina el órgano legislativo del Estado español?",
+    "options": [
+      "El Tribunal Supremo",
+      "El Consejo de Estado",
+      "Las Cortes Generales"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 66.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-010",
+    "task": 1,
+    "question": "¿Cuáles son las dos cámaras que forman las Cortes Generales?",
+    "options": [
+      "El Congreso y el Tribunal Supremo",
+      "La Cámara Alta y la Cámara de Representantes",
+      "El Congreso de los Diputados y el Senado"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 66",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-011",
+    "task": 1,
+    "question": "¿Cuántos diputados tiene el Congreso de los Diputados?",
+    "options": [
+      "350",
+      "250",
+      "400"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 68.1 (entre 300 y 400); LOREG, art. 162.1 (350)",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-012",
+    "task": 1,
+    "question": "¿Quién nombra al presidente del Gobierno en España?",
+    "options": [
+      "El Tribunal Constitucional",
+      "Los ciudadanos en elección directa",
+      "El Rey, después de que el Congreso le otorgue su confianza"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, arts. 62.d y 99",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-013",
+    "task": 1,
+    "question": "¿Cómo se llama el jefe del Estado en España?",
+    "options": [
+      "El Presidente del Gobierno",
+      "El Rey",
+      "El Presidente del Congreso"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 56",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-014",
+    "task": 1,
+    "question": "¿Cuántos años dura una legislatura ordinaria en España?",
+    "options": [
+      "3 años",
+      "4 años",
+      "5 años"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, arts. 68.4 y 69.6",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-015",
+    "task": 1,
+    "question": "¿Qué es el Defensor del Pueblo?",
+    "options": [
+      "Un comisionado de las Cortes para defender los derechos ciudadanos",
+      "Un ministro del Interior",
+      "El Fiscal General del Estado"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 54",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-016",
+    "task": 1,
+    "question": "¿Qué función tiene el Tribunal de Cuentas?",
+    "options": [
+      "Asesorar al Gobierno en materias legales",
+      "Fiscalizar las cuentas y la gestión económica del sector público",
+      "Gestionar la deuda pública"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 136",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-017",
+    "task": 1,
+    "question": "¿Dónde está la sede de la Presidencia del Gobierno de España?",
+    "options": [
+      "El Palacio Real",
+      "El Congreso de los Diputados",
+      "El Palacio de la Moncloa"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 1: Gobierno, legislación y participación ciudadana",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-018",
+    "task": 1,
+    "question": "¿Qué es el Consejo de Estado?",
+    "options": [
+      "El supremo órgano consultivo del Gobierno",
+      "El órgano de control del poder judicial",
+      "La cámara de coordinación territorial"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 107",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-019",
+    "task": 1,
+    "question": "¿Qué son los Estatutos de Autonomía?",
+    "options": [
+      "Los reglamentos del Senado",
+      "Las normas institucionales básicas de cada comunidad autónoma",
+      "Los decretos del Gobierno central"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 147",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-020",
+    "task": 1,
+    "question": "¿En quién reside la soberanía nacional?",
+    "options": [
+      "En el Rey",
+      "En el pueblo español",
+      "En el Gobierno"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 1.2",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-021",
+    "task": 1,
+    "question": "¿Cuál de estos es un valor superior del ordenamiento jurídico, según la Constitución?",
+    "options": [
+      "El pluralismo político",
+      "La riqueza",
+      "La tradición"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 1.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-022",
+    "task": 1,
+    "question": "¿Cómo es la franja amarilla de la bandera de España?",
+    "options": [
+      "El doble de ancha que cada franja roja",
+      "Igual de ancha que cada franja roja",
+      "La mitad de ancha que cada franja roja"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 4.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-023",
+    "task": 1,
+    "question": "¿Qué ciudad es la capital del Estado?",
+    "options": [
+      "Madrid",
+      "Barcelona",
+      "Toledo"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 5",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-024",
+    "task": 1,
+    "question": "¿Qué instrumento es fundamental para la participación política, según la Constitución?",
+    "options": [
+      "Los partidos políticos",
+      "Los medios de comunicación",
+      "Las empresas públicas"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 6",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-025",
+    "task": 1,
+    "question": "¿Cuál es una misión de las Fuerzas Armadas?",
+    "options": [
+      "Defender la integridad territorial de España",
+      "Dictar sentencias",
+      "Aprobar las leyes"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 8.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-026",
+    "task": 1,
+    "question": "¿Qué cuerpos forman las Fuerzas Armadas?",
+    "options": [
+      "La Policía Nacional, la Guardia Civil y la Policía Local",
+      "El Ejército de Tierra, la Armada y el Ejército del Aire",
+      "El Ejército de Tierra, la Guardia Civil y los Bomberos"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 8.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-027",
+    "task": 1,
+    "question": "¿Quiénes están obligados a cumplir la Constitución?",
+    "options": [
+      "Los ciudadanos y los poderes públicos",
+      "Solo los poderes públicos",
+      "Solo los ciudadanos españoles"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 9.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-028",
+    "task": 1,
+    "question": "¿Qué pasa con las demás lenguas españolas, además del castellano?",
+    "options": [
+      "Son oficiales en toda España",
+      "No pueden ser oficiales",
+      "Son oficiales en sus comunidades autónomas, según sus Estatutos"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 3.2",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-029",
+    "task": 1,
+    "question": "¿Qué función tiene el Rey respecto a las instituciones?",
+    "options": [
+      "Dirige la política del Gobierno",
+      "Arbitra y modera su funcionamiento",
+      "Aprueba los presupuestos"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 56.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-030",
+    "task": 1,
+    "question": "¿Cómo se accede a la Corona de España?",
+    "options": [
+      "Por votación popular",
+      "Por herencia",
+      "Por elección del Senado"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 57.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-031",
+    "task": 1,
+    "question": "¿Ante qué institución jura el Rey al ser proclamado?",
+    "options": [
+      "Ante el Tribunal Supremo",
+      "Ante el Consejo de Ministros",
+      "Ante las Cortes Generales"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 61.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-032",
+    "task": 1,
+    "question": "¿A quién corresponde el mando supremo de las Fuerzas Armadas?",
+    "options": [
+      "Al presidente del Congreso",
+      "Al Rey",
+      "Al presidente del Tribunal Supremo"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 62.h",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-033",
+    "task": 1,
+    "question": "¿Quién refrenda, como regla general, los actos del Rey?",
+    "options": [
+      "El presidente del Tribunal Constitucional",
+      "El Defensor del Pueblo",
+      "El presidente del Gobierno y, en su caso, los ministros"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 64.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-034",
+    "task": 1,
+    "question": "¿Qué poder ejercen las Cortes Generales?",
+    "options": [
+      "El ejecutivo",
+      "El judicial",
+      "El legislativo"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 66.2",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-035",
+    "task": 1,
+    "question": "¿Qué cámara es la de representación territorial?",
+    "options": [
+      "El Senado",
+      "El Congreso de los Diputados",
+      "El Consejo de Estado"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 69.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-036",
+    "task": 1,
+    "question": "En las elecciones al Congreso, ¿cuál es la circunscripción electoral?",
+    "options": [
+      "La provincia",
+      "El municipio",
+      "La comunidad autónoma"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 68.2",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-037",
+    "task": 1,
+    "question": "¿Qué mayoría del Congreso hace falta para aprobar una ley orgánica?",
+    "options": [
+      "La mayoría simple",
+      "La mayoría absoluta",
+      "La unanimidad"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 81.2",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-038",
+    "task": 1,
+    "question": "¿Cuándo puede el Gobierno dictar un decreto-ley?",
+    "options": [
+      "Cuando el Senado está en desacuerdo",
+      "En caso de extraordinaria y urgente necesidad",
+      "Una vez al año, como máximo"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 86.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-039",
+    "task": 1,
+    "question": "¿Cuántas firmas se necesitan, como mínimo, para una iniciativa legislativa popular?",
+    "options": [
+      "50.000",
+      "500.000",
+      "5 millones"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 87.3",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-040",
+    "task": 1,
+    "question": "¿Qué órgano aprueba los proyectos de ley antes de enviarlos al Congreso?",
+    "options": [
+      "El Consejo de Ministros",
+      "El Tribunal de Cuentas",
+      "El Consejo General del Poder Judicial"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 88",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-041",
+    "task": 1,
+    "question": "¿Quién sanciona las leyes aprobadas por las Cortes Generales?",
+    "options": [
+      "El Rey",
+      "El presidente del Senado",
+      "El Tribunal Constitucional"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 91",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-042",
+    "task": 1,
+    "question": "¿Para qué puede convocarse un referéndum consultivo?",
+    "options": [
+      "Para elegir a los jueces",
+      "Para decisiones políticas de especial trascendencia",
+      "Para aprobar los presupuestos de cada año"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 92.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-043",
+    "task": 1,
+    "question": "¿Quién dirige la política interior y exterior de España?",
+    "options": [
+      "El Gobierno",
+      "El Senado",
+      "El Rey"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 97",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-044",
+    "task": 1,
+    "question": "¿Quiénes forman parte del Gobierno?",
+    "options": [
+      "El presidente, los vicepresidentes, en su caso, y los ministros",
+      "Los diputados y los senadores",
+      "Los presidentes de las comunidades autónomas"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 98.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-045",
+    "task": 1,
+    "question": "¿Quién propone el nombramiento de los ministros?",
+    "options": [
+      "El Congreso de los Diputados",
+      "El Tribunal Supremo",
+      "El presidente del Gobierno"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 100",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-046",
+    "task": 1,
+    "question": "¿Qué ocurre con el Gobierno después de unas elecciones generales?",
+    "options": [
+      "Cesa y sigue en funciones hasta que se forma el nuevo",
+      "Continúa cuatro años más",
+      "Lo sustituye el Senado"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 101",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-047",
+    "task": 1,
+    "question": "¿Ante quién plantea el presidente del Gobierno la cuestión de confianza?",
+    "options": [
+      "Ante el Senado",
+      "Ante el Rey",
+      "Ante el Congreso de los Diputados"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 112",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-048",
+    "task": 1,
+    "question": "¿Qué cámara puede aprobar una moción de censura contra el Gobierno?",
+    "options": [
+      "El Senado",
+      "El Congreso de los Diputados",
+      "Las asambleas de las comunidades autónomas"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 113.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-049",
+    "task": 1,
+    "question": "¿Quién puede proponer la disolución de las Cortes Generales?",
+    "options": [
+      "El Defensor del Pueblo",
+      "El fiscal general del Estado",
+      "El presidente del Gobierno"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 115.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-050",
+    "task": 1,
+    "question": "¿En nombre de quién se administra la justicia en España?",
+    "options": [
+      "Del Gobierno",
+      "Del Rey",
+      "Del Congreso"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 117.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-051",
+    "task": 1,
+    "question": "¿Cuál es el órgano de gobierno del poder judicial?",
+    "options": [
+      "El Ministerio de Justicia",
+      "El Tribunal Constitucional",
+      "El Consejo General del Poder Judicial"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 122.2",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-052",
+    "task": 1,
+    "question": "¿Qué tribunal es el superior en todos los órdenes, salvo en garantías constitucionales?",
+    "options": [
+      "La Audiencia Nacional",
+      "El Tribunal Supremo",
+      "El Tribunal de Cuentas"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 123.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-053",
+    "task": 1,
+    "question": "¿Mediante qué institución participan los ciudadanos en algunos juicios penales?",
+    "options": [
+      "El Senado",
+      "El jurado",
+      "El Consejo de Estado"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 125",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-054",
+    "task": 1,
+    "question": "¿Quién elabora los Presupuestos Generales del Estado?",
+    "options": [
+      "El Tribunal de Cuentas",
+      "El Banco de España",
+      "El Gobierno"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 134.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-055",
+    "task": 1,
+    "question": "¿Cómo se organiza territorialmente el Estado?",
+    "options": [
+      "En estados federados y condados",
+      "En regiones militares",
+      "En municipios, provincias y comunidades autónomas"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 137",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-056",
+    "task": 1,
+    "question": "¿A quién corresponde el gobierno de los municipios?",
+    "options": [
+      "A las diputaciones provinciales",
+      "A los juzgados",
+      "A los ayuntamientos"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 140",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-057",
+    "task": 1,
+    "question": "¿Quién elige a los concejales de un municipio?",
+    "options": [
+      "Los vecinos, en elecciones",
+      "El Gobierno de España",
+      "El presidente de la comunidad autónoma"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 140",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-058",
+    "task": 1,
+    "question": "¿Cuál de estas materias es competencia exclusiva del Estado?",
+    "options": [
+      "El turismo local",
+      "Los museos municipales",
+      "Las relaciones internacionales"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 149.1.3",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-059",
+    "task": 1,
+    "question": "¿Quién elige al presidente de una comunidad autónoma?",
+    "options": [
+      "El Congreso de los Diputados",
+      "Los alcaldes de la comunidad",
+      "La asamblea legislativa de esa comunidad"
+    ],
+    "correct": 2,
+    "source": "Constitución Española, art. 152.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t1-060",
+    "task": 1,
+    "question": "¿Cuántos miembros tiene el Tribunal Constitucional?",
+    "options": [
+      "12",
+      "9",
+      "20"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 159.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-001",
+    "task": 2,
+    "question": "La Constitución reconoce que los españoles son iguales ante la ley.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 14",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-002",
+    "task": 2,
+    "question": "Nadie puede ser discriminado por razón de sexo, raza o religión.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 14",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-003",
+    "task": 2,
+    "question": "La tortura está permitida en España para investigar delitos muy graves.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 15",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-004",
+    "task": 2,
+    "question": "España tiene una religión oficial del Estado.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 16.3",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-005",
+    "task": 2,
+    "question": "La policía puede detener a una persona durante diez días sin llevarla ante un juez.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 17.2 (máximo 72 horas, salvo el régimen especial del art. 55.2)",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-006",
+    "task": 2,
+    "question": "La policía puede entrar en una casa cuando quiera, sin permiso ni orden judicial.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 18.2",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-007",
+    "task": 2,
+    "question": "El secreto de las comunicaciones, como cartas y llamadas, está protegido por la Constitución.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 18.3",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-008",
+    "task": 2,
+    "question": "Una persona española necesita permiso para mudarse de una provincia a otra.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 19",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-009",
+    "task": 2,
+    "question": "El Gobierno puede revisar y censurar los periódicos antes de que se publiquen.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 20.2",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-010",
+    "task": 2,
+    "question": "Las reuniones pacíficas y sin armas no necesitan autorización previa.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 21.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-011",
+    "task": 2,
+    "question": "Los ciudadanos pueden participar en los asuntos públicos por medio de representantes elegidos.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 23.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-012",
+    "task": 2,
+    "question": "Toda persona acusada tiene derecho a la presunción de inocencia.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 24.2",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-013",
+    "task": 2,
+    "question": "Es obligatorio afiliarse a un sindicato para poder trabajar.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 28.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-014",
+    "task": 2,
+    "question": "Los trabajadores tienen derecho a la huelga para defender sus intereses.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 28.2",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-015",
+    "task": 2,
+    "question": "Todos deben contribuir a los gastos públicos según su capacidad económica.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 31.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-016",
+    "task": 2,
+    "question": "El hombre y la mujer tienen los mismos derechos al casarse.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 32.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-017",
+    "task": 2,
+    "question": "Los hijos nacidos fuera del matrimonio tienen menos derechos que los demás.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 1,
+    "source": "Constitución Española, art. 39.2",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t2-018",
+    "task": 2,
+    "question": "Todos los españoles tienen el deber de conocer el castellano.",
+    "options": [
+      "Verdadero",
+      "Falso"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 3.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t3-001",
+    "task": 3,
+    "question": "¿Cuántas comunidades autónomas tiene España?",
+    "options": [
+      "17",
+      "16",
+      "19"
+    ],
+    "correct": 0,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t3-002",
+    "task": 3,
+    "question": "¿Cuántas provincias tiene España?",
+    "options": [
+      "47",
+      "50",
+      "52"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t3-003",
+    "task": 3,
+    "question": "¿Cuál es la comunidad autónoma más extensa de España?",
+    "options": [
+      "Castilla y León",
+      "Castilla-La Mancha",
+      "Aragón"
+    ],
+    "correct": 0,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t3-004",
+    "task": 3,
+    "question": "¿Cuántas ciudades autónomas tiene España?",
+    "options": [
+      "3",
+      "2",
+      "4"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t3-005",
+    "task": 3,
+    "question": "¿Cuál es la comunidad autónoma más poblada de España?",
+    "options": [
+      "Madrid",
+      "Cataluña",
+      "Andalucía"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política",
+    "changes": true,
+    "reviewedFor": null
+  },
+  {
+    "id": "t3-006",
+    "task": 3,
+    "question": "¿En qué mar está bañada la costa este de España?",
+    "options": [
+      "El Océano Atlántico",
+      "El Mar Cantábrico",
+      "El Mar Mediterráneo"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t3-007",
+    "task": 3,
+    "question": "¿Con qué país comparte España la mayor parte de la península ibérica?",
+    "options": [
+      "Italia",
+      "Portugal",
+      "Marruecos"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t3-008",
+    "task": 3,
+    "question": "¿Cuál es la cadena montañosa que separa España de Francia?",
+    "options": [
+      "Los Pirineos",
+      "El Sistema Ibérico",
+      "Sierra Nevada"
+    ],
+    "correct": 0,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t3-009",
+    "task": 3,
+    "question": "¿Cuál es el río más caudaloso de España?",
+    "options": [
+      "El Duero",
+      "El Guadalquivir",
+      "El Ebro"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t3-010",
+    "task": 3,
+    "question": "¿Cuál es el pico más alto de todo el territorio español?",
+    "options": [
+      "El Teide",
+      "El Aneto",
+      "La Maladeta"
+    ],
+    "correct": 0,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t3-011",
+    "task": 3,
+    "question": "¿Qué río pasa por Sevilla?",
+    "options": [
+      "El Ebro",
+      "El Guadalquivir",
+      "El Miño"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t3-012",
+    "task": 3,
+    "question": "¿En qué océano están las islas Canarias?",
+    "options": [
+      "En el Índico",
+      "En el Pacífico",
+      "En el Atlántico"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 3: Organización territorial de España. Geografía física y política",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-001",
+    "task": 4,
+    "question": "¿En qué año comenzó la transición a la democracia en España?",
+    "options": [
+      "1974",
+      "1975",
+      "1977"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-002",
+    "task": 4,
+    "question": "¿Cuándo se celebraron las primeras elecciones democráticas en España tras el franquismo?",
+    "options": [
+      "1976",
+      "1978",
+      "1977"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-003",
+    "task": 4,
+    "question": "¿Quién fue el primer presidente del Gobierno de la democracia española?",
+    "options": [
+      "Leopoldo Calvo-Sotelo",
+      "Manuel Fraga",
+      "Adolfo Suárez"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-004",
+    "task": 4,
+    "question": "¿En qué año entró España en la Comunidad Económica Europea?",
+    "options": [
+      "1984",
+      "1986",
+      "1989"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-005",
+    "task": 4,
+    "question": "¿Qué ocurrió en España el 23 de febrero de 1981?",
+    "options": [
+      "Un intento de golpe de Estado",
+      "España ingresó en la OTAN",
+      "Felipe González ganó las elecciones"
+    ],
+    "correct": 0,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-006",
+    "task": 4,
+    "question": "¿Cuándo tuvo lugar la Guerra Civil española?",
+    "options": [
+      "1936-1939",
+      "1934-1937",
+      "1939-1945"
+    ],
+    "correct": 0,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-007",
+    "task": 4,
+    "question": "¿En qué siglo se unieron los Reinos de Castilla y Aragón con los Reyes Católicos?",
+    "options": [
+      "XVI",
+      "XVII",
+      "XV"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-008",
+    "task": 4,
+    "question": "¿Qué rey reinaba en España antes de la proclamación de la Segunda República?",
+    "options": [
+      "Fernando VII",
+      "Alfonso XIII",
+      "Alfonso XII"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-009",
+    "task": 4,
+    "question": "¿En qué año se proclamó la Segunda República española?",
+    "options": [
+      "1929",
+      "1931",
+      "1930"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-010",
+    "task": 4,
+    "question": "¿Qué conquista marcó el fin de la Reconquista en 1492?",
+    "options": [
+      "La batalla de Covadonga",
+      "La toma de Toledo",
+      "La conquista de Granada"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-011",
+    "task": 4,
+    "question": "¿Quién escribió \"Don Quijote de la Mancha\"?",
+    "options": [
+      "Lope de Vega",
+      "Francisco de Quevedo",
+      "Miguel de Cervantes"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-012",
+    "task": 4,
+    "question": "¿Quién pintó el cuadro \"Las Meninas\"?",
+    "options": [
+      "El Greco",
+      "Joan Miró",
+      "Diego Velázquez"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-013",
+    "task": 4,
+    "question": "¿Cuál es el premio literario de mayor prestigio en lengua española?",
+    "options": [
+      "El Premio Cervantes",
+      "El Premio Nobel",
+      "El Premio Nacional de las Letras"
+    ],
+    "correct": 0,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-014",
+    "task": 4,
+    "question": "¿En qué ciudad española está la Sagrada Familia?",
+    "options": [
+      "Barcelona",
+      "Valencia",
+      "Sevilla"
+    ],
+    "correct": 0,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-015",
+    "task": 4,
+    "question": "¿Quién pintó el \"Guernica\"?",
+    "options": [
+      "Salvador Dalí",
+      "Pablo Picasso",
+      "Joaquín Sorolla"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-016",
+    "task": 4,
+    "question": "¿En qué ciudad está la Alhambra?",
+    "options": [
+      "En Granada",
+      "En Córdoba",
+      "En Toledo"
+    ],
+    "correct": 0,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-017",
+    "task": 4,
+    "question": "¿Qué ciudad española organizó los Juegos Olímpicos de 1992?",
+    "options": [
+      "Barcelona",
+      "Madrid",
+      "Sevilla"
+    ],
+    "correct": 0,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t4-018",
+    "task": 4,
+    "question": "¿En qué año llegó Cristóbal Colón a América por primera vez?",
+    "options": [
+      "En 1392",
+      "En 1492",
+      "En 1592"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 4: Cultura e historia de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-001",
+    "task": 5,
+    "question": "¿Cuándo se celebra el Día de la Constitución española?",
+    "options": [
+      "12 de octubre",
+      "25 de julio",
+      "6 de diciembre"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-002",
+    "task": 5,
+    "question": "¿Cuántos habitantes tiene España aproximadamente?",
+    "options": [
+      "40 millones",
+      "49 millones",
+      "55 millones"
+    ],
+    "correct": 1,
+    "source": "INE, Censo Anual de Población a 1 de enero de 2025",
+    "changes": true,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-003",
+    "task": 5,
+    "question": "¿Cuál es la moneda oficial de España?",
+    "options": [
+      "El franco",
+      "El euro",
+      "La libra"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-004",
+    "task": 5,
+    "question": "¿En qué año empezaron a circular los billetes y las monedas de euro?",
+    "options": [
+      "1986",
+      "2002",
+      "2010"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-005",
+    "task": 5,
+    "question": "¿Qué celebra España el 12 de octubre?",
+    "options": [
+      "La Fiesta Nacional (Día de la Hispanidad)",
+      "La Constitución",
+      "El fin de la Guerra Civil"
+    ],
+    "correct": 0,
+    "source": "Ley 18/1987, que establece el Día de la Fiesta Nacional de España",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-006",
+    "task": 5,
+    "question": "¿Qué día de la Semana Santa es fiesta en toda España?",
+    "options": [
+      "El Viernes Santo",
+      "El Jueves Santo",
+      "El Lunes de Pascua"
+    ],
+    "correct": 0,
+    "source": "Real Decreto 2001/1983, art. 45 (fiestas laborales de ámbito nacional)",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-007",
+    "task": 5,
+    "question": "¿A qué número se llama gratis en caso de emergencia?",
+    "options": [
+      "Al 010",
+      "Al 900",
+      "Al 112"
+    ],
+    "correct": 2,
+    "source": "Real Decreto 903/1997 (servicio de urgencias 112)",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-008",
+    "task": 5,
+    "question": "¿Para qué sirve el teléfono 016?",
+    "options": [
+      "Para atender a víctimas de violencia de género",
+      "Para pedir cita médica",
+      "Para informar sobre trenes"
+    ],
+    "correct": 0,
+    "source": "Ministerio de Igualdad, servicio 016",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-009",
+    "task": 5,
+    "question": "¿Dónde se empadrona una persona?",
+    "options": [
+      "En el ayuntamiento del municipio donde vive",
+      "En la comisaría de policía",
+      "En la oficina de empleo"
+    ],
+    "correct": 0,
+    "source": "Ley 7/1985, de Bases del Régimen Local, art. 15",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-010",
+    "task": 5,
+    "question": "¿Desde qué edad es obligatorio el DNI para los españoles?",
+    "options": [
+      "Desde los 14 años",
+      "Desde los 10 años",
+      "Desde los 21 años"
+    ],
+    "correct": 0,
+    "source": "Ley Orgánica 4/2015, art. 9.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-011",
+    "task": 5,
+    "question": "¿Qué documento acredita la identidad y la residencia de una persona extranjera autorizada a vivir en España más de seis meses?",
+    "options": [
+      "La tarjeta de identidad de extranjero (TIE)",
+      "El libro de familia",
+      "La tarjeta sanitaria"
+    ],
+    "correct": 0,
+    "source": "Ley Orgánica 4/2000, art. 4.2",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-012",
+    "task": 5,
+    "question": "¿A qué edad se alcanza la mayoría de edad en España?",
+    "options": [
+      "A los 18 años",
+      "A los 16 años",
+      "A los 21 años"
+    ],
+    "correct": 0,
+    "source": "Constitución Española, art. 12",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-013",
+    "task": 5,
+    "question": "¿Cuál es la edad mínima para trabajar?",
+    "options": [
+      "14 años",
+      "18 años",
+      "16 años"
+    ],
+    "correct": 2,
+    "source": "Estatuto de los Trabajadores, art. 6.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-014",
+    "task": 5,
+    "question": "¿Quién fija cada año el salario mínimo interprofesional?",
+    "options": [
+      "El Banco de España",
+      "El Gobierno",
+      "Los ayuntamientos"
+    ],
+    "correct": 1,
+    "source": "Estatuto de los Trabajadores, art. 27.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-015",
+    "task": 5,
+    "question": "¿Cuántos días festivos laborales puede haber al año, como máximo?",
+    "options": [
+      "8",
+      "20",
+      "14"
+    ],
+    "correct": 2,
+    "source": "Estatuto de los Trabajadores, art. 37.2",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-016",
+    "task": 5,
+    "question": "¿Cuántos cursos tiene la educación primaria?",
+    "options": [
+      "Seis",
+      "Cuatro",
+      "Ocho"
+    ],
+    "correct": 0,
+    "source": "Ley Orgánica 2/2006, de Educación, art. 16.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-017",
+    "task": 5,
+    "question": "¿Entre qué edades se cursa normalmente la educación secundaria obligatoria (ESO)?",
+    "options": [
+      "Entre los 10 y los 14 años",
+      "Entre los 14 y los 18 años",
+      "Entre los 12 y los 16 años"
+    ],
+    "correct": 2,
+    "source": "Ley Orgánica 2/2006, de Educación, art. 22.1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-018",
+    "task": 5,
+    "question": "¿Cuántos cursos tiene el bachillerato?",
+    "options": [
+      "Dos",
+      "Uno",
+      "Cuatro"
+    ],
+    "correct": 0,
+    "source": "Ley Orgánica 2/2006, de Educación, art. 32",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-019",
+    "task": 5,
+    "question": "¿Qué impuesto se paga por los ingresos de cada persona?",
+    "options": [
+      "El IVA",
+      "El IBI",
+      "El IRPF"
+    ],
+    "correct": 2,
+    "source": "Ley 35/2006, del IRPF, art. 1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-020",
+    "task": 5,
+    "question": "¿Qué impuesto está incluido en el precio de la mayoría de los productos y servicios?",
+    "options": [
+      "El IRPF",
+      "El IVA",
+      "El impuesto de sucesiones"
+    ],
+    "correct": 1,
+    "source": "Ley 37/1992, del IVA, art. 1",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-021",
+    "task": 5,
+    "question": "¿Ante qué organismo se presenta la declaración de la renta?",
+    "options": [
+      "El Registro Civil",
+      "La Dirección General de Tráfico",
+      "La Agencia Tributaria"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": true,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-022",
+    "task": 5,
+    "question": "¿Qué organismo gestiona las prestaciones por desempleo?",
+    "options": [
+      "El Servicio Público de Empleo Estatal (SEPE)",
+      "La Agencia Tributaria",
+      "El Instituto Cervantes"
+    ],
+    "correct": 0,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": true,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-023",
+    "task": 5,
+    "question": "¿Dónde se inscribe el nacimiento de un hijo?",
+    "options": [
+      "En la Agencia Tributaria",
+      "En el Registro Civil",
+      "En el Registro de la Propiedad"
+    ],
+    "correct": 1,
+    "source": "Ley 20/2011, del Registro Civil, art. 4",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-024",
+    "task": 5,
+    "question": "¿Qué revisa la ITV?",
+    "options": [
+      "La instalación eléctrica de las casas",
+      "La calidad de los alimentos",
+      "El estado técnico de los vehículos"
+    ],
+    "correct": 2,
+    "source": "Real Decreto 920/2017 (inspección técnica de vehículos)",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-025",
+    "task": 5,
+    "question": "¿Qué organismo se encarga del permiso de conducir?",
+    "options": [
+      "El Ministerio de Cultura",
+      "El Registro Civil",
+      "La Dirección General de Tráfico (DGT)"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": true,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-026",
+    "task": 5,
+    "question": "¿Desde qué edad se puede obtener el permiso B, para conducir coches?",
+    "options": [
+      "Desde los 16 años",
+      "Desde los 21 años",
+      "Desde los 18 años"
+    ],
+    "correct": 2,
+    "source": "Real Decreto 818/2009, art. 4",
+    "changes": true,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-027",
+    "task": 5,
+    "question": "¿Cuál es la velocidad máxima general para un coche en una autopista?",
+    "options": [
+      "120 km/h",
+      "100 km/h",
+      "150 km/h"
+    ],
+    "correct": 0,
+    "source": "Real Decreto 1428/2003, Reglamento General de Circulación, art. 48",
+    "changes": true,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-028",
+    "task": 5,
+    "question": "¿De qué color es la cruz que identifica a las farmacias?",
+    "options": [
+      "Azul",
+      "Verde",
+      "Amarilla"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-029",
+    "task": 5,
+    "question": "¿Dónde atiende normalmente el médico de familia de la sanidad pública?",
+    "options": [
+      "En el centro de salud",
+      "En la farmacia",
+      "En el ayuntamiento"
+    ],
+    "correct": 0,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-030",
+    "task": 5,
+    "question": "¿Qué puede pedir un cliente para quejarse por escrito en una tienda o un restaurante?",
+    "options": [
+      "El libro de familia",
+      "La hoja de reclamaciones",
+      "El certificado digital"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-031",
+    "task": 5,
+    "question": "¿En qué contenedor se tiran el papel y el cartón?",
+    "options": [
+      "En el verde",
+      "En el azul",
+      "En el amarillo"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-032",
+    "task": 5,
+    "question": "¿Qué se celebra el 1 de mayo?",
+    "options": [
+      "El Día de la Constitución",
+      "El Día del Trabajo",
+      "El Día de Todos los Santos"
+    ],
+    "correct": 1,
+    "source": "Real Decreto 2001/1983, art. 45 (fiestas laborales de ámbito nacional)",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-033",
+    "task": 5,
+    "question": "¿Quiénes traen regalos a los niños la noche del 5 al 6 de enero, según la tradición?",
+    "options": [
+      "Los gigantes y cabezudos",
+      "Los Reyes Magos",
+      "Los sanfermines"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-034",
+    "task": 5,
+    "question": "¿Qué se come tradicionalmente el 6 de enero?",
+    "options": [
+      "El turrón de San José",
+      "Las torrijas",
+      "El roscón de Reyes"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-035",
+    "task": 5,
+    "question": "¿Qué se toma con las campanadas de medianoche en Nochevieja?",
+    "options": [
+      "Doce uvas",
+      "Doce aceitunas",
+      "Doce castañas"
+    ],
+    "correct": 0,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-036",
+    "task": 5,
+    "question": "¿En qué ciudad se celebran las Fallas más conocidas?",
+    "options": [
+      "En Bilbao",
+      "En Valencia",
+      "En Salamanca"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-037",
+    "task": 5,
+    "question": "¿En qué ciudad son los encierros de San Fermín?",
+    "options": [
+      "En Zaragoza",
+      "En Pamplona",
+      "En Cádiz"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-038",
+    "task": 5,
+    "question": "¿Qué es tradicional regalar en Cataluña el 23 de abril, día de Sant Jordi?",
+    "options": [
+      "Dulces y velas",
+      "Juguetes y globos",
+      "Libros y rosas"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-039",
+    "task": 5,
+    "question": "¿En qué ciudad se celebra la Feria de Abril más conocida?",
+    "options": [
+      "En Sevilla",
+      "En Santander",
+      "En Barcelona"
+    ],
+    "correct": 0,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-040",
+    "task": 5,
+    "question": "¿Qué fiesta es muy conocida en Cádiz y en Santa Cruz de Tenerife?",
+    "options": [
+      "Las Fallas",
+      "La Tomatada",
+      "El Carnaval"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-041",
+    "task": 5,
+    "question": "¿Qué es el gazpacho?",
+    "options": [
+      "Un postre de almendra",
+      "Un guiso de pescado y patatas",
+      "Una sopa fría de tomate y otras verduras"
+    ],
+    "correct": 2,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": false,
+    "reviewedFor": null
+  },
+  {
+    "id": "t5-042",
+    "task": 5,
+    "question": "¿Qué empresa pública ofrece servicios de tren en toda España?",
+    "options": [
+      "Correos",
+      "Renfe",
+      "Aena"
+    ],
+    "correct": 1,
+    "source": "Temario CCSE (Instituto Cervantes), tarea 5: Sociedad española",
+    "changes": true,
+    "reviewedFor": null
+  }
+]

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../src/server.js';
-import { createDb, schema } from '@lexia/db';
+import { CCSE_BANK_YEAR, createDb, schema } from '@lexia/db';
 import { asc, eq, inArray } from 'drizzle-orm';
 
 const DB_URL = process.env.DATABASE_URL ?? '';
@@ -75,6 +75,9 @@ describe('CCSE API — intentos', () => {
           options: ['A', 'B', 'C', 'D'],
           correctOption: i % 4,
           category: 'test',
+          examTask: 1,
+          verifiedByHuman: true,
+          validYear: CCSE_BANK_YEAR,
           source: 'Test',
         })),
       )
