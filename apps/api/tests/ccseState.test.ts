@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { createDb, schema } from '@lexia/db';
+import { CCSE_BANK_YEAR, createDb, schema } from '@lexia/db';
 import { eq, inArray } from 'drizzle-orm';
 import {
   getActiveCcseAttempt,
@@ -49,6 +49,9 @@ describe('Simulacro CCSE en el chat — estado del intento', () => {
           options: ['A', 'B', 'C', 'D'],
           correctOption: i % 4,
           category: 'test',
+          examTask: 1,
+          verifiedByHuman: true,
+          validYear: CCSE_BANK_YEAR,
           source: 'Fuente de test',
         })),
       )

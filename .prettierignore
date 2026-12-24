@@ -6,3 +6,5 @@ pnpm-lock.yaml
 packages/db/drizzle
 artifacts
 .claude
+# Lo escribe scripts/ccse-review.ts
+packages/db/seeds/ccse/questions.json

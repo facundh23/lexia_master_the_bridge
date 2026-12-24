@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { AttemptScore } from '@/components/quiz/AttemptScore';
 import { QuizCard } from '@/components/quiz/QuizCard';
 
 interface Question {
@@ -11,7 +13,10 @@ interface Question {
   difficulty: string;
 }
 
+type QuizKind = 'exam' | 'practice';
+
 interface QuizState {
+  kind: QuizKind;
   attemptId: string;
   questions: Question[];
   answers: Record<string, number>;
@@ -34,18 +39,33 @@ export default function QuizPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const startQuiz = async () => {
+  const [mistakes, setMistakes] = useState(0);
+
+  // Se vuelve a pedir al regresar al inicio: cada intento corregido cambia la cuenta.
+  useEffect(() => {
+    if (page !== 'idle') return;
+    fetch('/api/ccse/mistakes')
+      .then((r) => (r.ok ? r.json() : { count: 0 }))
+      .then((data: { count: number }) => setMistakes(data.count))
+      .catch(() => setMistakes(0));
+  }, [page]);
+
+  const startQuiz = async (kind: QuizKind) => {
     setPage('loading');
     setErrorMsg('');
     try {
-      const res = await fetch('/api/ccse/quiz', {
+      const res = await fetch(kind === 'exam' ? '/api/ccse/quiz' : '/api/ccse/practice', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ size: 25 }),
+        body: JSON.stringify(kind === 'exam' ? { size: 25 } : {}),
       });
+      if (res.status === 503) {
+        throw new Error('El simulacro no está disponible en este momento. Probá más tarde.');
+      }
       if (!res.ok) throw new Error('No se pudo iniciar el simulacro');
       const data = (await res.json()) as { attemptId: string; questions: Question[] };
       setQuiz({
+        kind,
         attemptId: data.attemptId,
         questions: data.questions,
         answers: {},
@@ -132,15 +152,30 @@ export default function QuizPage() {
       {page === 'idle' && (
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-8 text-center space-y-4">
           <p className="text-gray-600">
-            El examen CCSE consta de <strong>25 preguntas</strong> de opción múltiple. Se aprueba
-            con el <strong>60% de aciertos</strong> (15/25).
+            El examen CCSE consta de <strong>25 preguntas</strong> de tres opciones o de verdadero o
+            falso. Se aprueba con el <strong>60% de aciertos</strong> (15/25).
+          </p>
+          <p className="text-sm text-gray-500">
+            Estas preguntas son de práctica y no son las oficiales. Preparate también con el manual
+            del Instituto Cervantes.
           </p>
           <button
-            onClick={startQuiz}
+            onClick={() => startQuiz('exam')}
             className="bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors"
           >
             Iniciar simulacro
           </button>
+          {mistakes > 0 && (
+            <button
+              onClick={() => startQuiz('practice')}
+              className="mx-auto block rounded-lg border border-blue-600 px-6 py-3 font-medium text-blue-700 transition-colors hover:bg-blue-50"
+            >
+              Practicar mis errores ({mistakes})
+            </button>
+          )}
+          <Link href="/quiz/historial" className="block text-sm text-gray-600 underline">
+            Mis simulacros
+          </Link>
         </div>
       )}
 
@@ -202,17 +237,7 @@ export default function QuizPage() {
 
       {page === 'result' && quiz && (
         <div className="space-y-6">
-          <div
-            className={`rounded-xl border p-6 text-center ${quiz.passed ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}
-          >
-            <p className="text-3xl font-bold mb-1">{quiz.passed ? '✅ APROBADO' : '❌ SUSPENSO'}</p>
-            <p className="text-xl font-semibold">
-              {quiz.score} / {quiz.maxScore} correctas
-            </p>
-            <p className="text-sm text-gray-500 mt-1">
-              ({Math.round((quiz.score / Math.max(quiz.maxScore, 1)) * 100)}% — mínimo 60%)
-            </p>
-          </div>
+          <AttemptScore {...quiz} />
 
           <div className="space-y-4">
             {quiz.questions.map((q, idx) => {
@@ -239,7 +264,7 @@ export default function QuizPage() {
             }}
             className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700"
           >
-            Nuevo simulacro
+            Volver al inicio
           </button>
         </div>
       )}

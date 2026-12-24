@@ -3,6 +3,12 @@ import { users } from './auth.js';
 
 export const ccseQuestions = pgTable('ccse_questions', {
   id: uuid('id').primaryKey().defaultRandom(),
+  // Identificador en seeds/ccse/questions.json (SPEC 21). Nulo en las anteriores a ese archivo.
+  slug: text('slug').unique(),
+  // Tarea del examen, de 1 a 5.
+  examTask: integer('exam_task'),
+  // Año para el que una persona la revisó. El simulacro solo usa las de CCSE_BANK_YEAR.
+  validYear: integer('valid_year'),
   questionText: text('question_text').notNull(),
   options: json('options').$type<string[]>().notNull(),
   correctOption: integer('correct_option').notNull(),
@@ -20,6 +26,8 @@ export const ccseAttempts = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    // 'exam': simulacro. 'practice': repaso de las preguntas falladas (SPEC 22).
+    kind: text('kind').$type<'exam' | 'practice'>().notNull().default('exam'),
     quizSize: integer('quiz_size').notNull().default(25),
     score: integer('score'),
     maxScore: integer('max_score').notNull(),
@@ -44,6 +52,12 @@ export const ccseAttemptQuestions = pgTable(
       .references(() => ccseQuestions.id, { onDelete: 'restrict' }),
     // Orden de presentación dentro del intento (0-based). Las filas anteriores a SPEC 03 quedan en 0.
     position: integer('position').notNull().default(0),
+    // Copia de la pregunta como la vio la persona: el banco cambia cada año (SPEC 22).
+    questionText: text('question_text').notNull(),
+    options: json('options').$type<string[]>().notNull(),
+    correctOption: integer('correct_option').notNull(),
+    category: text('category').notNull(),
+    source: text('source'),
     selectedOption: integer('selected_option'),
     isCorrect: boolean('is_correct'),
   },
