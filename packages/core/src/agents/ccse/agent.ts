@@ -1,5 +1,5 @@
 import { CCSE_BANK_YEAR, createDb, schema } from '@lexia/db';
-import { and, asc, desc, eq, exists, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, isNotNull, isNull, sql } from 'drizzle-orm';
 import { logAgentAction } from '../../nhi/auditLogger.js';
 import { AGENT_IDENTITIES } from '../../nhi/agentIdentities.js';
 import { pickExamQuestions } from './selection.js';
@@ -61,22 +61,74 @@ async function logCcseAction(
   await logAgentAction({ agentId: AGENT_IDENTITIES.ccse.id, action, userId, scopeUsed, details });
 }
 
+type CcseQuestionRow = typeof schema.ccseQuestions.$inferSelect;
+
+/** Preguntas que una persona revisó para el año del banco, en orden aleatorio (SPEC 21). */
+async function loadApprovedQuestions(db: CoreDb): Promise<CcseQuestionRow[]> {
+  return db
+    .select()
+    .from(schema.ccseQuestions)
+    .where(
+      and(
+        eq(schema.ccseQuestions.verifiedByHuman, true),
+        eq(schema.ccseQuestions.validYear, CCSE_BANK_YEAR),
+      ),
+    )
+    .orderBy(sql`RANDOM()`);
+}
+
+async function createAttempt(
+  db: CoreDb,
+  userId: string,
+  kind: 'exam' | 'practice',
+  rawQuestions: CcseQuestionRow[],
+): Promise<CCSEQuizResult> {
+  // El intento y sus preguntas se guardan juntos: sin las filas, el intento no se puede retomar.
+  const attemptId = await db.transaction(async (tx) => {
+    const [attempt] = await tx
+      .insert(schema.ccseAttempts)
+      .values({ userId, kind, quizSize: rawQuestions.length, maxScore: rawQuestions.length })
+      .returning({ id: schema.ccseAttempts.id });
+    await tx.insert(schema.ccseAttemptQuestions).values(
+      rawQuestions.map((q, position) => ({
+        attemptId: attempt!.id,
+        questionId: q.id,
+        position,
+        questionText: q.questionText,
+        options: q.options,
+        correctOption: q.correctOption,
+        category: q.category,
+        source: q.source,
+      })),
+    );
+    return attempt!.id;
+  });
+
+  await logCcseAction(
+    kind === 'exam' ? 'generate_quiz' : 'generate_practice',
+    userId,
+    'write:ccse_attempts',
+    { quizSize: rawQuestions.length, attemptId },
+  );
+
+  return {
+    attemptId,
+    questions: rawQuestions.map((q) => ({
+      id: q.id,
+      questionText: q.questionText,
+      options: q.options,
+      category: q.category,
+      difficulty: q.difficulty,
+    })),
+  };
+}
+
 export async function generateCcseQuiz(userId: string, size = 25): Promise<CCSEQuizResult> {
   const db = getCoreDb();
   if (!db) return { attemptId: '', questions: [] };
 
   try {
-    // Solo las que una persona revisó para el año del banco (SPEC 21).
-    const available = await db
-      .select()
-      .from(schema.ccseQuestions)
-      .where(
-        and(
-          eq(schema.ccseQuestions.verifiedByHuman, true),
-          eq(schema.ccseQuestions.validYear, CCSE_BANK_YEAR),
-        ),
-      )
-      .orderBy(sql`RANDOM()`);
+    const available = await loadApprovedQuestions(db);
     const rawQuestions = pickExamQuestions(available, size);
     if (rawQuestions.length === 0) {
       console.error(
@@ -84,41 +136,136 @@ export async function generateCcseQuiz(userId: string, size = 25): Promise<CCSEQ
       );
       return { attemptId: '', questions: [] };
     }
-
-    // El intento y sus preguntas se guardan juntos: sin las filas, el intento no se puede retomar.
-    const attemptId = await db.transaction(async (tx) => {
-      const [attempt] = await tx
-        .insert(schema.ccseAttempts)
-        .values({ userId, quizSize: rawQuestions.length, maxScore: rawQuestions.length })
-        .returning({ id: schema.ccseAttempts.id });
-      await tx.insert(schema.ccseAttemptQuestions).values(
-        rawQuestions.map((q, position) => ({
-          attemptId: attempt!.id,
-          questionId: q.id,
-          position,
-        })),
-      );
-      return attempt!.id;
-    });
-
-    await logCcseAction('generate_quiz', userId, 'write:ccse_attempts', {
-      quizSize: rawQuestions.length,
-      attemptId,
-    });
-
-    const questions: CCSEQuizQuestion[] = rawQuestions.map((q) => ({
-      id: q.id,
-      questionText: q.questionText,
-      options: q.options as string[],
-      category: q.category,
-      difficulty: q.difficulty,
-    }));
-
-    return { attemptId, questions };
+    return await createAttempt(db, userId, 'exam', rawQuestions);
   } catch (err) {
     console.error('[ccse] generateCcseQuiz error:', String(err));
     return { attemptId: '', questions: [] };
   }
+}
+
+// ---------------------------------------------------------------------------
+// Historial y práctica de errores (SPEC 22).
+// ---------------------------------------------------------------------------
+
+const PRACTICE_MAX_SIZE = 10;
+/** Aciertos seguidos para que una pregunta fallada deje de aparecer en la práctica. */
+const CORRECT_STREAK_TO_CLEAR = 2;
+
+async function loadPendingMistakes(db: CoreDb, userId: string): Promise<CcseQuestionRow[]> {
+  const q = schema.ccseAttemptQuestions;
+  const answered = await db
+    .select({ questionId: q.questionId, isCorrect: q.isCorrect })
+    .from(q)
+    .innerJoin(schema.ccseAttempts, eq(schema.ccseAttempts.id, q.attemptId))
+    .where(and(eq(schema.ccseAttempts.userId, userId), isNotNull(q.isCorrect)))
+    .orderBy(asc(schema.ccseAttempts.createdAt));
+
+  // Aciertos seguidos desde el último fallo; solo están las preguntas falladas alguna vez.
+  const streaks = new Map<string, number>();
+  for (const { questionId, isCorrect } of answered) {
+    if (!isCorrect) streaks.set(questionId, 0);
+    else if (streaks.has(questionId)) streaks.set(questionId, streaks.get(questionId)! + 1);
+  }
+
+  const approved = await loadApprovedQuestions(db);
+  return approved.filter((row) => {
+    const streak = streaks.get(row.id);
+    return streak !== undefined && streak < CORRECT_STREAK_TO_CLEAR;
+  });
+}
+
+export async function countCcseMistakes(userId: string): Promise<number> {
+  return (await loadPendingMistakes(requireDb(), userId)).length;
+}
+
+/** Crea una práctica con hasta 10 preguntas falladas, o devuelve `null` si no hay ninguna. */
+export async function generateCcsePractice(userId: string): Promise<CCSEQuizResult | null> {
+  const db = requireDb();
+  const pending = await loadPendingMistakes(db, userId);
+  if (pending.length === 0) return null;
+  return createAttempt(db, userId, 'practice', pending.slice(0, PRACTICE_MAX_SIZE));
+}
+
+export interface CcseAttemptSummary {
+  id: string;
+  kind: 'exam' | 'practice';
+  score: number;
+  maxScore: number;
+  passed: boolean;
+  completedAt: Date;
+}
+
+export interface CcseAttemptDetail extends CcseAttemptSummary {
+  questions: Array<{
+    id: string;
+    questionText: string;
+    options: string[];
+    category: string;
+    source: string | null;
+    correctOption: number;
+    selectedOption: number | null;
+    isCorrect: boolean;
+  }>;
+}
+
+/** Intentos terminados del usuario. Los abiertos y los abandonados no tienen puntaje. */
+async function findFinishedAttempts(
+  db: CoreDb,
+  userId: string,
+  filter: { attemptId?: string; limit: number },
+): Promise<CcseAttemptSummary[]> {
+  const t = schema.ccseAttempts;
+  const rows = await db
+    .select()
+    .from(t)
+    .where(
+      and(
+        eq(t.userId, userId),
+        isNotNull(t.completedAt),
+        isNotNull(t.score),
+        filter.attemptId ? eq(t.id, filter.attemptId) : undefined,
+      ),
+    )
+    .orderBy(desc(t.completedAt))
+    .limit(filter.limit);
+  return rows.map((r) => ({
+    id: r.id,
+    kind: r.kind,
+    score: r.score!,
+    maxScore: r.maxScore,
+    passed: r.maxScore > 0 && r.score! / r.maxScore >= CCSE_PASS_RATIO,
+    completedAt: r.completedAt!,
+  }));
+}
+
+export async function listCcseAttempts(userId: string, limit = 50): Promise<CcseAttemptSummary[]> {
+  return findFinishedAttempts(requireDb(), userId, { limit });
+}
+
+/** Solo de un intento propio y terminado: uno abierto mostraría las respuestas correctas. */
+export async function getCcseAttemptDetail(
+  userId: string,
+  attemptId: string,
+): Promise<CcseAttemptDetail | null> {
+  const db = requireDb();
+  const [attempt] = await findFinishedAttempts(db, userId, { attemptId, limit: 1 });
+  if (!attempt) return null;
+
+  const q = schema.ccseAttemptQuestions;
+  const rows = await db.select().from(q).where(eq(q.attemptId, attemptId)).orderBy(asc(q.position));
+  return {
+    ...attempt,
+    questions: rows.map((r) => ({
+      id: r.questionId,
+      questionText: r.questionText,
+      options: r.options,
+      category: r.category,
+      source: r.source,
+      correctOption: r.correctOption,
+      selectedOption: r.selectedOption,
+      isCorrect: r.isCorrect === true,
+    })),
+  };
 }
 
 /**
@@ -148,13 +295,9 @@ export async function evaluateCcseAnswers(
   const rows = await db
     .select({
       questionId: schema.ccseAttemptQuestions.questionId,
-      correctOption: schema.ccseQuestions.correctOption,
+      correctOption: schema.ccseAttemptQuestions.correctOption,
     })
     .from(schema.ccseAttemptQuestions)
-    .innerJoin(
-      schema.ccseQuestions,
-      eq(schema.ccseQuestions.id, schema.ccseAttemptQuestions.questionId),
-    )
     .where(eq(schema.ccseAttemptQuestions.attemptId, attemptId));
   const correctMap = new Map(rows.map((r) => [r.questionId, r.correctOption]));
 
@@ -272,6 +415,8 @@ async function findActiveAttemptId(db: CoreDb, userId: string): Promise<string |
     .where(
       and(
         eq(t.userId, userId),
+        // Las prácticas de errores son de la página web: el chat solo retoma simulacros.
+        eq(t.kind, 'exam'),
         isNull(t.completedAt),
         exists(
           db
@@ -294,11 +439,10 @@ async function loadAttemptState(db: CoreDb, attemptId: string): Promise<ActiveCc
       position: q.position,
       selectedOption: q.selectedOption,
       isCorrect: q.isCorrect,
-      questionText: schema.ccseQuestions.questionText,
-      options: schema.ccseQuestions.options,
+      questionText: q.questionText,
+      options: q.options,
     })
     .from(q)
-    .innerJoin(schema.ccseQuestions, eq(schema.ccseQuestions.id, q.questionId))
     .where(eq(q.attemptId, attemptId))
     .orderBy(asc(q.position));
 
@@ -313,7 +457,7 @@ async function loadAttemptState(db: CoreDb, attemptId: string): Promise<ActiveCc
           questionId: pending.questionId,
           position: pending.position,
           questionText: pending.questionText,
-          options: pending.options as string[],
+          options: pending.options,
         }
       : null,
   };
@@ -359,17 +503,14 @@ export async function answerCcseQuestion(
     return { ok: false, error: 'INVALID_OPTION' };
   }
 
+  const q = schema.ccseAttemptQuestions;
   const [question] = await db
-    .select({
-      correctOption: schema.ccseQuestions.correctOption,
-      source: schema.ccseQuestions.source,
-    })
-    .from(schema.ccseQuestions)
-    .where(eq(schema.ccseQuestions.id, questionId));
+    .select({ correctOption: q.correctOption, source: q.source })
+    .from(q)
+    .where(and(eq(q.attemptId, attemptId), eq(q.questionId, questionId)));
   if (!question) return { ok: false, error: 'NOT_CURRENT_QUESTION' };
   const isCorrect = selectedOption === question.correctOption;
 
-  const q = schema.ccseAttemptQuestions;
   const recorded = await db.transaction(async (tx) => {
     // `selected_option IS NULL` evita registrar dos veces la misma pregunta
     // si llegan dos mensajes a la vez.

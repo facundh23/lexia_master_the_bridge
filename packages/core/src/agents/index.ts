@@ -24,6 +24,10 @@ export {
   startCcseAttempt,
   answerCcseQuestion,
   abandonCcseAttempt,
+  countCcseMistakes,
+  generateCcsePractice,
+  listCcseAttempts,
+  getCcseAttemptDetail,
 } from './ccse/agent.js';
 export type {
   CCSEQuizResult,
@@ -37,4 +41,6 @@ export type {
   AnswerCcseResult,
   AnswerCcseOutcome,
   AbandonCcseOutcome,
+  CcseAttemptSummary,
+  CcseAttemptDetail,
 } from './ccse/agent.js';

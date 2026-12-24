@@ -1,10 +1,15 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { requireAuth } from '../middleware/requireAuth.js';
-import { createDb, schema } from '@lexia/db';
-import { eq, desc } from 'drizzle-orm';
-import { generateCcseQuiz, evaluateCcseAnswers } from '@lexia/core';
+import {
+  countCcseMistakes,
+  evaluateCcseAnswers,
+  generateCcsePractice,
+  generateCcseQuiz,
+  getCcseAttemptDetail,
+  listCcseAttempts,
+} from '@lexia/core';
 
-const db = createDb(process.env.DATABASE_URL ?? '');
+const UUID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export const ccseRoute: FastifyPluginAsync = async (app) => {
   app.post('/api/ccse/quiz', { preHandler: [requireAuth] }, async (request, reply) => {
@@ -52,22 +57,33 @@ export const ccseRoute: FastifyPluginAsync = async (app) => {
     },
   );
 
-  app.get('/api/ccse/history', { preHandler: [requireAuth] }, async (request) => {
-    const attempts = await db
-      .select({
-        id: schema.ccseAttempts.id,
-        quizSize: schema.ccseAttempts.quizSize,
-        score: schema.ccseAttempts.score,
-        maxScore: schema.ccseAttempts.maxScore,
-        durationSeconds: schema.ccseAttempts.durationSeconds,
-        completedAt: schema.ccseAttempts.completedAt,
-        createdAt: schema.ccseAttempts.createdAt,
-      })
-      .from(schema.ccseAttempts)
-      .where(eq(schema.ccseAttempts.userId, request.userId))
-      .orderBy(desc(schema.ccseAttempts.createdAt))
-      .limit(20);
+  app.get('/api/ccse/history', { preHandler: [requireAuth] }, async (request) => ({
+    attempts: await listCcseAttempts(request.userId),
+  }));
 
-    return { attempts };
+  app.get(
+    '/api/ccse/attempts/:attemptId',
+    { preHandler: [requireAuth] },
+    async (request, reply) => {
+      const { attemptId } = request.params as { attemptId: string };
+      const detail = UUID_RE.test(attemptId)
+        ? await getCcseAttemptDetail(request.userId, attemptId)
+        : null;
+      return detail ?? reply.status(404).send({ error: 'NOT_FOUND' });
+    },
+  );
+
+  app.get('/api/ccse/mistakes', { preHandler: [requireAuth] }, async (request) => ({
+    count: await countCcseMistakes(request.userId),
+  }));
+
+  app.post('/api/ccse/practice', { preHandler: [requireAuth] }, async (request, reply) => {
+    const practice = await generateCcsePractice(request.userId);
+    return (
+      practice ??
+      reply
+        .status(409)
+        .send({ error: 'NO_MISTAKES', message: 'No hay preguntas falladas para practicar' })
+    );
   });
 };
