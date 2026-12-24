@@ -1,7 +1,7 @@
 # docker-compose.prod.yml
 # Producción EU — Hetzner o equivalente
 # Requiere: .env.production con todas las variables
-# Uso: docker compose -f docker-compose.prod.yml up -d
+# Uso: docker compose --env-file .env.production -f docker-compose.prod.yml up -d
 
 name: lexia-prod
 
@@ -112,6 +112,8 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lexia}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      PII_ENCRYPTION_KEY: ${PII_ENCRYPTION_KEY}
+      FIELD_ENCRYPTION_SALT: ${FIELD_ENCRYPTION_SALT}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
       CHROMA_URL: http://chroma:8000
       MINIO_ENDPOINT: minio
@@ -122,7 +124,8 @@ services:
       PORT: '4000'
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
-      LANGFUSE_BASE_URL: http://langfuse:3000
+      LANGFUSE_BASEURL: http://langfuse:3000
+      LANGFUSE_DATABASE_URL: postgresql://langfuse:${LANGFUSE_DB_PASSWORD}@langfuse-db:5432/langfuse
       ADMIN_EMAILS: ${ADMIN_EMAILS}
 
   web:

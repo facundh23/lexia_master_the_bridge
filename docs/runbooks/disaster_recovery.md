@@ -67,6 +67,8 @@ cp .env.production.example .env.production
 ### 3. Levantar servicios
 
 ```bash
+# Compose solo lee .env por su cuenta: así usa .env.production en todos los comandos de la sesión
+export COMPOSE_ENV_FILES=.env.production
 docker compose -f docker-compose.prod.yml up -d
 ```
 
