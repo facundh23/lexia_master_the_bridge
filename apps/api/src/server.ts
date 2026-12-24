@@ -102,6 +102,17 @@ export async function buildServer(): Promise<FastifyInstance> {
     handler: handleAuthRequest,
   });
 
+  app.post('/api/auth/request-password-reset', {
+    config: { rateLimit: { max: 10, timeWindow: '1 hour' } },
+    handler: handleAuthRequest,
+  });
+
+  app.post('/api/auth/reset-password', {
+    config: { rateLimit: { max: 10, timeWindow: '1 hour' } },
+    preHandler: [hibpPasswordCheck],
+    handler: handleAuthRequest,
+  });
+
   // Fallback para el resto de rutas auth
   app.route({
     method: ['GET', 'POST'],

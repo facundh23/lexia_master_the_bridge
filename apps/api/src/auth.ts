@@ -12,6 +12,15 @@ if (!secret) throw new Error('BETTER_AUTH_SECRET is required');
 
 const db = createDb(databaseUrl);
 
+/** El nombre lo escribe la persona al registrarse: no puede llegar como HTML al correo. */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 const requireEmailVerification = process.env.NODE_ENV !== 'test';
 
 export const auth = betterAuth({
@@ -31,6 +40,21 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 12,
     requireEmailVerification,
+    // SPEC 19: el enlace vale una hora y una sola vez, y el cambio cierra las sesiones abiertas.
+    resetPasswordTokenExpiresIn: 60 * 60,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      await mailer.sendMail({
+        from: process.env.SMTP_FROM ?? 'noreply@lexia.local',
+        to: user.email,
+        subject: 'Cambiá tu contraseña de Lexia',
+        html: `<p>Hola ${escapeHtml(user.name || user.email)},</p>
+               <p>Para elegir una contraseña nueva hacé clic aquí:</p>
+               <p><a href="${escapeHtml(url)}">Cambiar contraseña</a></p>
+               <p>El enlace expira en una hora.</p>
+               <p><small>Si no lo pediste, ignorá este mensaje: tu contraseña no cambia.</small></p>`,
+      });
+    },
   },
   emailVerification: {
     sendVerificationEmail: async ({ user, url }: any) => {
