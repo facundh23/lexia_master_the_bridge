@@ -3,6 +3,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { createDb, schema } from '@lexia/db';
 import { mailer } from './mailer.js';
 import { LEGAL_VERSION } from './legal.js';
+import { assertInvited } from './invitation.js';
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error('DATABASE_URL is required');
@@ -58,9 +59,11 @@ export const auth = betterAuth({
     user: {
       create: {
         // El único alta es sign-up/email, y requireLegalAcceptance ya exigió la aceptación.
-        before: async (user) => ({
-          data: { ...user, legalAcceptedAt: new Date(), legalVersion: LEGAL_VERSION },
-        }),
+        before: async (user) => {
+          // Aquí y no en la ruta: toda cuenta nueva pasa por este punto (SPEC 23).
+          assertInvited(user.email);
+          return { data: { ...user, legalAcceptedAt: new Date(), legalVersion: LEGAL_VERSION } };
+        },
       },
     },
   },
